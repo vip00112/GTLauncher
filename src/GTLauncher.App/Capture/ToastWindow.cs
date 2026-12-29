@@ -30,6 +30,7 @@ namespace GTLauncher.UI.Capture
             Topmost = true;
             SizeToContent = SizeToContent.WidthAndHeight;
             FontFamily = Theme.DefaultFont;
+            SetResourceReference(ForegroundProperty, "Text");
             FontSize = 13;
             Title = "GTLauncher";
             Left = Top = -32000;

@@ -33,6 +33,7 @@
 {0}</value></data>
   <data name="ShowLauncher" xml:space="preserve"><value>런처 보이기</value></data>
   <data name="HideLauncher" xml:space="preserve"><value>런처 숨기기</value></data>
+  <data name="Pages" xml:space="preserve"><value>페이지</value></data>
   <data name="EditLayout" xml:space="preserve"><value>레이아웃 편집</value></data>
   <data name="MenuCapture" xml:space="preserve"><value>캡처</value></data>
   <data name="MenuRecord" xml:space="preserve"><value>녹화</value></data>

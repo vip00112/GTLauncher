@@ -301,6 +301,8 @@ namespace GTLauncher.UI
             return new[]
             {
                 new MenuEntry(Text.Get(Launcher.IsVisible ? "HideLauncher" : "ShowLauncher"), ToggleVisible, Gesture(AppCommand.ToggleLauncher)),
+                // 연결한 타일이 없는 페이지에도 갈 수 있게 한다.
+                new MenuEntry(Text.Get("Pages"), Children: Document.Pages.Select(p => new MenuEntry(p.Name, p.Id == Launcher.CurrentPageId ? null : (Action) (() => { ShowLauncher(); Launcher.GoTo(p.Id); }))).ToList()),
                 new MenuEntry(Text.Get("EditLayout"), () => { ShowLauncher(); Launcher.BeginEdit(null); }, "Ctrl+E"),
                 null,
                 new MenuEntry(Text.Get("MenuCapture"), Children: new[]

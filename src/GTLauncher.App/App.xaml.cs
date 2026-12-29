@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using GTLauncher.Core;
 using GTLauncher.UI.Dialogs;
 using GTLauncher.Windows.Shell;
@@ -24,6 +26,8 @@ namespace GTLauncher.UI
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            // 거의 움직이지 않는 작은 창이라 GPU를 쓸 이유가 없다. 항상 떠 있는 프로그램의 메모리를 크게 줄인다.
+            RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             System.Windows.Forms.Application.EnableVisualStyles();
             const string option = "--profile=";
             string profile = e.Args.FirstOrDefault(a => a.StartsWith(option, StringComparison.OrdinalIgnoreCase))?.Substring(option.Length) ?? "";

@@ -11,8 +11,8 @@
     </Setter>
   </Style>
 
+  <!-- 색은 정하지 않는다. 정하면 파란 단추 안의 글자까지 이 색이 된다. -->
   <Style TargetType="TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource Text}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 

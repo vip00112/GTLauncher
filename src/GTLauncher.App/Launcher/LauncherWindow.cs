@@ -54,6 +54,7 @@ namespace GTLauncher.UI.Launcher
             FontFamily = Theme.DefaultFont;
             AllowDrop = true;
             SetResourceReference(BackgroundProperty, "Back");
+            SetResourceReference(ForegroundProperty, "Text");
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
             // ClearType은 소수점 위치에 놓인 얇은 획에 색이 번져 보인다.
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.Grayscale);
@@ -191,15 +192,19 @@ namespace GTLauncher.UI.Launcher
             AutomationProperties.SetName(_searchBox, Text.Get("Search"));
         }
 
+        public Guid CurrentPageId => CurrentPage.Id;
+
         private void Open(Tile tile)
         {
-            if (tile.Action is OpenPage link)
-            {
-                if (_host.Document.FindPage(link.PageId) == null || link.PageId == _pageId) return;
-                _history.Push(_pageId);
-                Navigate(link.PageId);
-            }
+            if (tile.Action is OpenPage link) GoTo(link.PageId);
             else _host.Launch(tile);
+        }
+
+        public void GoTo(Guid pageId)
+        {
+            if (IsEditing || _host.Document.FindPage(pageId) == null || pageId == _pageId) return;
+            _history.Push(_pageId);
+            Navigate(pageId);
         }
 
         private void Navigate(Guid pageId)
