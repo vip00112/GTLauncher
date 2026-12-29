@@ -53,9 +53,11 @@ namespace GTLauncher.UI.Launcher
             WindowStartupLocation = WindowStartupLocation.Manual;
             FontFamily = Theme.DefaultFont;
             AllowDrop = true;
-            // 타일에서는 한글을 조합하지 않는다. 검색 입력란에서만 켠다.
-            InputMethod.SetIsInputMethodEnabled(this, false);
-            InputMethod.SetIsInputMethodEnabled(_searchBox, true);
+            // 타일에서는 한글을 조합하지 않는다. 이 설정은 상속되지 않으므로 초점을 받는 요소마다 끈다.
+            PreviewGotKeyboardFocus += (s, e) =>
+            {
+                if (e.NewFocus is DependencyObject element && !(element is TextBox)) InputMethod.SetIsInputMethodEnabled(element, false);
+            };
             SetResourceReference(BackgroundProperty, "Back");
             SetResourceReference(ForegroundProperty, "Text");
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);

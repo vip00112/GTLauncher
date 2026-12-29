@@ -438,8 +438,11 @@ namespace GTLauncher.UI
             if (!Launcher.TryEndEdit()) return false;
             foreach (var editor in Application.Current.Windows.OfType<ImageEditorWindow>().ToList())
             {
+                // 닫은 직후에는 IsLoaded가 아직 true라서 이벤트로 확인한다.
+                bool isClosed = false;
+                editor.Closed += (s, e) => isClosed = true;
                 editor.Close();
-                if (editor.IsLoaded) return false;
+                if (!isClosed) return false;
             }
             return !Capture.IsRecording || MessageDialog.Show(OwnerOrNull, Text.Get("ExitWhileRecording"), Text.Get("Exit"), Text.Get("Cancel")) == 0;
         }
