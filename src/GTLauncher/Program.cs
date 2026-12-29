@@ -122,13 +122,12 @@ namespace GTLauncher
                 }
 
                 // 플래그 없이 다시 실행되도록 1회 재시작한다.
-                string filePath = Path.Combine(Application.StartupPath, "GTAutoUpdate.exe");
-                if (!File.Exists(filePath)) return false;
-
-                var proc = new Process();
-                proc.StartInfo.FileName = filePath;
-                proc.StartInfo.Arguments = string.Format("\"{0}\" \"{1}\"", "RESTART", "None");
-                proc.Start();
+                // 자동 시작 시 현재 폴더가 System32이므로 반드시 전체 경로로 실행한다.
+                // 아직 뮤텍스를 잡기 전이라 새 프로세스와 충돌하지 않는다.
+                // __COMPAT_LAYER는 자식 프로세스에 상속되어 지운 플래그를 되살리므로 함께 제거한다.
+                var startInfo = new ProcessStartInfo(exePath) { UseShellExecute = false, WorkingDirectory = Application.StartupPath };
+                startInfo.EnvironmentVariables.Remove("__COMPAT_LAYER");
+                Process.Start(startInfo);
                 return true;
             }
             catch (Exception ex)

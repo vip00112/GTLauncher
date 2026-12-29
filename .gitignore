@@ -33,3 +33,6 @@ enthumbs.db
 
 # OSX
 .DS_Store
+
+# Release zips
+/artifacts/

@@ -34,10 +34,29 @@ namespace GTUtil
 
             using (var ms = new MemoryStream())
             {
-                if (format == null) format = img.RawFormat;
+                if (format == null) format = HasEncoder(img.RawFormat) ? img.RawFormat : ImageFormat.Png;
                 img.Save(ms, format);
                 return ms.ToArray();
             }
+        }
+
+        /// <summary>
+        /// ico, wmf, emf처럼 .NET이 다시 저장할 수 없는 형식이면 png로 변환한 이미지를 반환한다.
+        /// 변환이 필요 없으면 받은 이미지를 그대로 반환한다.
+        /// </summary>
+        public static Image EnsureSavable(Image img)
+        {
+            if (img == null || HasEncoder(img.RawFormat)) return img;
+
+            using (var bitmap = new Bitmap(img))
+            {
+                return FromByteArray(ToByteArray(bitmap, ImageFormat.Png));
+            }
+        }
+
+        private static bool HasEncoder(ImageFormat format)
+        {
+            return ImageCodecInfo.GetImageEncoders().Any(o => o.FormatID == format.Guid);
         }
 
         public static Image FromByteArray(byte[] data)

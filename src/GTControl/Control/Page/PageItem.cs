@@ -78,13 +78,16 @@ namespace GTControl
             get { return _img; }
             set
             {
+                if (value != null && ReferenceEquals(_img, value)) return;
+
                 if (_img != null)
                 {
                     ImageAnimator.StopAnimate(_img, OnFrameChangedHandler);
                     _img.Dispose();
                 }
 
-                _img = value;
+                _img = ImageUtil.EnsureSavable(value);
+                if (_img != null) UnreadableImage = null;
                 if (ImageAnimator.CanAnimate(_img))
                 {
                     ImageAnimator.Animate(_img, OnFrameChangedHandler);
@@ -122,7 +125,7 @@ namespace GTControl
             get { return _textFont; }
             set
             {
-                _textFont = value;
+                _textFont = value ?? Control.DefaultFont;
                 Invalidate();
             }
         }
@@ -246,6 +249,11 @@ namespace GTControl
                 Invalidate();
             }
         }
+
+        /// <summary>
+        /// 이미지로 해석하지 못한 원본 문자열. 저장할 때 그대로 되돌려 써서 데이터가 사라지지 않게 한다.
+        /// </summary>
+        internal string UnreadableImage { get; set; }
 
         public Point MinPoint { get; private set; }
 
@@ -652,13 +660,7 @@ namespace GTControl
 
         private Image CopyBackgroundImage()
         {
-            using (var ms = new MemoryStream())
-            {
-                BackgroundImage.Save(ms, BackgroundImage.RawFormat);
-
-                var data = ms.ToArray();
-                return ImageUtil.FromByteArray(data);
-            }
+            return ImageUtil.FromByteArray(ImageUtil.ToByteArray(BackgroundImage));
         }
         #endregion
 
@@ -687,10 +689,12 @@ namespace GTControl
                 {
                     result.BackgroundImage = CopyBackgroundImage();
                 }
+                result.UnreadableImage = UnreadableImage;
                 return result;
             }
-            catch
+            catch (Exception e)
             {
+                Logger.Error(e);
                 result.Dispose();
                 return null;
             }

@@ -136,7 +136,7 @@ Unsaved changes do not take effect.</value>
   </data>
   <data name="DownloadConfirmMsg" xml:space="preserve">
     <value>Can't find '{0}'.
-Are you download '{0}'?</value>
+Do you want to download '{0}'?</value>
   </data>
   <data name="LatestVersionMsg" xml:space="preserve">
     <value>Current version is latest.</value>
@@ -146,7 +146,7 @@ Are you download '{0}'?</value>
   </data>
   <data name="NewVersionDownloadConfirmMsg" xml:space="preserve">
     <value>Find new version.
-Are you download ner version?</value>
+Do you want to download it?</value>
   </data>
   <data name="PageDeleteConfirmMsg" xml:space="preserve">
     <value>Are you sure want to delete page?</value>
@@ -162,5 +162,22 @@ Are you download ner version?</value>
   </data>
   <data name="PageNameInputErrorMsg" xml:space="preserve">
     <value>You must input PageName.</value>
+  </data>
+  <data name="LayoutLoadErrorMsg" xml:space="preserve">
+    <value>The layout file could not be read, so the launcher started empty.
+The original file was kept in the folder below. (Setting.Layout.json.broken-*, .bak)
+{0}</value>
+  </data>
+  <data name="LayoutPartialLoadMsg" xml:space="preserve">
+    <value>{0} item(s) could not be read and are not shown.
+Their data is kept unchanged in the settings file.</value>
+  </data>
+  <data name="LayoutItemSaveErrorMsg" xml:space="preserve">
+    <value>The item '{0}' could not be saved, so nothing was saved.
+Please check its image or font.</value>
+  </data>
+  <data name="SettingSaveErrorMsg" xml:space="preserve">
+    <value>Settings could not be saved. Please check that this folder is writable.
+{0}</value>
   </data>
 </root>
