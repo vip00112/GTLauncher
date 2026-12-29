@@ -251,7 +251,7 @@ namespace GTLauncher.UI.Editor
             CancelDrag();
         }
 
-        private bool CancelDrag()
+        public bool CancelDrag()
         {
             if (_drag == DragKind.None || _session == null) return false;
             _drag = DragKind.None;
@@ -302,8 +302,7 @@ namespace GTLauncher.UI.Editor
             if (_session != null && !e.Handled) e.Handled = HandleKey(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers);
         }
 
-        /// <summary>편집 단축키. 속성 창에서도 같은 단축키를 쓴다.</summary>
-        public bool HandleKey(Key key, ModifierKeys modifiers)
+        private bool HandleKey(Key key, ModifierKeys modifiers)
         {
             bool ctrl = modifiers == ModifierKeys.Control;
             if (key == Key.Escape)
@@ -311,6 +310,7 @@ namespace GTLauncher.UI.Editor
                 if (!CancelDrag()) _session.Select(new Guid[0]);
             }
             else if (_drag != DragKind.None) return false;
+            else if (ctrl && key == Key.S) _session.RequestSave();
             else if (ctrl && key == Key.Z) _session.Undo();
             else if ((ctrl && key == Key.Y) || (key == Key.Z && modifiers == (ModifierKeys.Control | ModifierKeys.Shift))) _session.Redo();
             else if (ctrl && key == Key.X) _session.Cut();

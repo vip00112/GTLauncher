@@ -37,7 +37,7 @@ namespace GTLauncher.UI
                     items.Add(new ToolStripSeparator());
                     continue;
                 }
-                var item = new ToolStripMenuItem(entry.Text) { ShortcutKeyDisplayString = entry.Gesture };
+                var item = new ToolStripMenuItem(entry.Text.Replace("&", "&&")) { ShortcutKeyDisplayString = entry.Gesture, Enabled = entry.Run != null || entry.Children != null };
                 if (entry.Children != null)
                 {
                     ((ToolStripDropDownMenu) item.DropDown).ShowImageMargin = false;

@@ -24,7 +24,8 @@ namespace GTLauncher.Core.Storage
 
     public enum SaveState { Saved, Unchanged, Blocked, Failed }
 
-    public sealed record SaveResult(SaveState State, string Error = null)
+    /// <param name="OtherVersion">이 프로그램 밖에서(다른 PC의 동기화 등) 바뀐 파일을 따로 보관했으면 그 경로</param>
+    public sealed record SaveResult(SaveState State, string Error = null, string OtherVersion = null)
     {
         public bool IsOk => State == SaveState.Saved || State == SaveState.Unchanged;
     }
@@ -107,6 +108,7 @@ namespace GTLauncher.Core.Storage
                 if (_read(text).State != ParseState.Ok) throw new InvalidDataException("The document could not be read back");
 
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                string other = KeepOtherVersion();
                 BackupOncePerSession();
 
                 using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -119,7 +121,7 @@ namespace GTLauncher.Core.Storage
                 else File.Move(temp, FilePath);
 
                 _savedText = text;
-                return new SaveResult(SaveState.Saved);
+                return new SaveResult(SaveState.Saved, null, other);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException)
             {
@@ -159,6 +161,8 @@ namespace GTLauncher.Core.Storage
             try
             {
                 if (File.Exists(FilePath)) File.Copy(FilePath, $"{FilePath}.unreadable-{DateTime.Now:yyyyMMdd-HHmmss}", true);
+                // 곧 저장하면 .prev가 손상된 파일로 바뀌므로, 가장 최근의 정상 사본을 먼저 백업한다.
+                if (File.Exists(PreviousPath) && _read(File.ReadAllText(PreviousPath)).State == ParseState.Ok) CopyToBackup(PreviousPath, "recovered");
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -202,6 +206,21 @@ namespace GTLauncher.Core.Storage
 
             var old = Directory.GetFiles(_backupFolder, prefix + "*.json").OrderByDescending(f => f, StringComparer.Ordinal).Skip(KeepBackups);
             foreach (var file in old) TryDelete(file);
+        }
+
+        private string CopyToBackup(string file, string kind)
+        {
+            Directory.CreateDirectory(_backupFolder);
+            string target = Path.Combine(_backupFolder, $"{BaseName}-{kind}-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            File.Copy(file, target, true);
+            return target;
+        }
+
+        private string KeepOtherVersion()
+        {
+            if (_savedText == null || !File.Exists(FilePath)) return null;
+            string text = ReadWithRetry(FilePath);
+            return text == _savedText || _read(text).State != ParseState.Ok ? null : CopyToBackup(FilePath, "other");
         }
 
         private static string ReadWithRetry(string path)

@@ -9,14 +9,18 @@ namespace GTLauncher.Core.Storage
     /// </summary>
     public sealed class DataFolder
     {
-        private DataFolder(string path, bool isPortable)
+        private DataFolder(string path, bool isPortable, string movedFrom = null)
         {
             Path = path;
             IsPortable = isPortable;
+            MovedFrom = movedFrom;
         }
 
         public string Path { get; }
         public bool IsPortable { get; }
+
+        /// <summary>이번 실행에서 데이터를 복사해 온 원래 폴더. 없으면 null</summary>
+        public string MovedFrom { get; }
 
         public string LayoutFile => System.IO.Path.Combine(Path, "layout.json");
         public string SettingsFile => System.IO.Path.Combine(Path, "settings.json");
@@ -31,10 +35,40 @@ namespace GTLauncher.Core.Storage
             string portable = System.IO.Path.Combine(exeFolder, "Data" + suffix);
             string user = System.IO.Path.Combine(appData, "GTLauncher" + suffix, InstallKey(exeFolder));
 
-            if (Directory.Exists(portable) && CanWrite(portable)) return new DataFolder(portable, true);
-            if (Directory.Exists(user)) return new DataFolder(user, false);
-            return CanWrite(portable) ? new DataFolder(portable, true) : new DataFolder(user, false);
+            // 관리자 권한으로 실행할 때만 쓸 수 있는 폴더라면 실행할 때마다 위치가 바뀔 수 있으므로, 한 번 옮긴 뒤에는 계속 그곳을 쓴다.
+            if (HasLayout(user)) return new DataFolder(user, false);
+            if (CanWrite(portable)) return new DataFolder(portable, true);
+            if (!HasLayout(portable)) return new DataFolder(user, false);
+            try
+            {
+                CopyData(portable, user);
+                return new DataFolder(user, false, portable);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // 옮기지 못하면 읽기 전용으로라도 기존 레이아웃을 보여 준다. 저장할 때 실패를 알린다.
+                Log.Error("Cannot copy the data folder", e);
+                return new DataFolder(portable, true);
+            }
         }
+
+        private static bool HasLayout(string folder) => File.Exists(System.IO.Path.Combine(folder, "layout.json")) || File.Exists(System.IO.Path.Combine(folder, "layout.json.prev"));
+
+        private static void CopyData(string from, string to)
+        {
+            // layout.json이 있으면 다 옮긴 것으로 보므로 마지막에 복사한다.
+            var files = Directory.GetFiles(from, "*", SearchOption.AllDirectories);
+            Array.Sort(files, (a, b) => IsLayout(a).CompareTo(IsLayout(b)));
+            foreach (var file in files)
+            {
+                string target = System.IO.Path.Combine(to, file.Substring(from.Length + 1));
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target));
+                File.Copy(file, target, true);
+                File.SetAttributes(target, FileAttributes.Normal);
+            }
+        }
+
+        private static bool IsLayout(string file) => System.IO.Path.GetFileName(file).StartsWith("layout.json", StringComparison.OrdinalIgnoreCase);
 
         // 여러 폴더에 설치한 사본이 서로의 데이터를 열지 않도록 설치 위치별로 나눈다.
         private static string InstallKey(string exeFolder)
@@ -51,7 +85,9 @@ namespace GTLauncher.Core.Storage
                 Directory.CreateDirectory(folder);
                 string probe = System.IO.Path.Combine(folder, ".write-test");
                 File.WriteAllText(probe, "");
-                File.Delete(probe);
+                // 백신이 방금 만든 파일을 잡고 있어 지우지 못해도 쓸 수는 있는 폴더다.
+                try { File.Delete(probe); }
+                catch (IOException) { }
                 return true;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)

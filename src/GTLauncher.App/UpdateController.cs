@@ -24,21 +24,49 @@ namespace GTLauncher.UI
 
         private readonly AppHost _host;
         private readonly GitHubClient _github = new GitHubClient();
-        private readonly string _workFolder = Path.Combine(App.ExeFolder, ".update");
+        private static readonly string WorkFolder = Path.Combine(App.ExeFolder, ".update");
         private readonly DispatcherTimer _timer = new DispatcherTimer();
         private bool _isBusy;
         private Version _declined;
 
         public UpdateController(AppHost host) => _host = host;
 
+        // 업데이터(FileSwap)가 남기는 파일. 교체를 시작할 때 added.txt, 끝나면 complete가 생긴다.
+        private static bool IsInterrupted => File.Exists(Path.Combine(WorkFolder, "added.txt")) && !File.Exists(Path.Combine(WorkFolder, "complete"));
+
+        /// <summary>파일을 교체하던 도중에 멈춘 업데이트가 있으면 되돌리도록 업데이터를 실행한다.</summary>
+        /// <returns>이 프로그램을 끝내야 하면 true</returns>
+        public static bool RecoverInterrupted()
+        {
+            if (!IsInterrupted) return false;
+            try
+            {
+                using (new FileStream(Path.Combine(WorkFolder, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return true; // 업데이터가 아직 교체하는 중
+            }
+            try
+            {
+                StartUpdater("recover");
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.ComponentModel.Win32Exception)
+            {
+                Log.Error("Cannot recover the interrupted update", e);
+                return false;
+            }
+        }
+
         /// <summary>업데이터에게 새 버전이 정상적으로 시작됐다고 알린다. 다음 실행 때는 작업 폴더를 정리한다.</summary>
-        public void MarkHealthy()
+        public static void MarkHealthy()
         {
             try
             {
-                if (!Directory.Exists(_workFolder)) return;
-                string marker = Path.Combine(_workFolder, "healthy");
-                if (File.Exists(marker)) Directory.Delete(_workFolder, true);
+                if (!Directory.Exists(WorkFolder) || IsInterrupted) return;
+                string marker = Path.Combine(WorkFolder, "healthy");
+                if (File.Exists(marker)) Directory.Delete(WorkFolder, true);
                 else File.WriteAllText(marker, Current.ToString());
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -104,32 +132,36 @@ namespace GTLauncher.UI
         private async Task InstallAsync(ReleaseInfo release)
         {
             // 편집 중인 내용을 먼저 정리한다. 취소하면 업데이트도 하지 않는다.
-            if (!_host.Launcher.TryEndEdit()) return;
+            if (!_host.PrepareExit()) return;
 
-            string zip = Path.Combine(_workFolder, "package.zip");
+            string zip = Path.Combine(WorkFolder, "package.zip");
             try
             {
-                if (Directory.Exists(_workFolder)) Directory.Delete(_workFolder, true);
-                Directory.CreateDirectory(_workFolder);
+                if (Directory.Exists(WorkFolder)) Directory.Delete(WorkFolder, true);
+                Directory.CreateDirectory(WorkFolder);
 
                 bool done = await ProgressDialog.RunAsync(_host.OwnerOrNull, Text.Get("UpdateDownloading", release.Version.ToString(3)), async (progress, cancel) =>
                 {
-                    string listed = release.ChecksumsUrl == null ? null : ReleaseInfo.FindChecksum(await _github.GetTextAsync(release.ChecksumsUrl), release.PackageName);
+                    string listed = release.ChecksumsUrl == null ? null : ReleaseInfo.FindChecksum(await _github.GetTextAsync(release.ChecksumsUrl, cancel), release.PackageName);
                     if (release.ChecksumsUrl != null && listed == null) throw new InvalidDataException(Text.Get("UpdateNoChecksum"));
                     await _github.DownloadAsync(release.PackageUrl, zip, progress, cancel);
                     await Task.Run(() =>
                     {
                         if (!UpdatePackage.IsTrusted(zip, release.Digest, listed)) throw new InvalidDataException(Text.Get("UpdateBadChecksum"));
-                        UpdatePackage.Extract(zip, Path.Combine(_workFolder, "new"));
+                        UpdatePackage.Extract(zip, Path.Combine(WorkFolder, "new"));
                         File.Delete(zip);
                     }, cancel);
+                    // 확인하고 푸는 동안 취소했으면 설치하지 않는다.
+                    cancel.ThrowIfCancellationRequested();
                 });
-                if (!done)
+                // 내려받는 동안 새로 편집하거나 녹화를 시작했으면 다시 묻는다.
+                if (!done || !_host.PrepareExit())
                 {
-                    Directory.Delete(_workFolder, true);
+                    Directory.Delete(WorkFolder, true);
                     return;
                 }
-                StartUpdater();
+                StartUpdater("");
+                _host.ExitNow();
             }
             catch (Exception e) when (IsNetworkError(e) || e is IOException || e is UnauthorizedAccessException || e is InvalidDataException || e is System.ComponentModel.Win32Exception)
             {
@@ -140,15 +172,14 @@ namespace GTLauncher.UI
         }
 
         // 설치 폴더의 업데이터도 교체 대상이므로 임시 폴더로 복사해 실행한다.
-        private void StartUpdater()
+        private static void StartUpdater(string option)
         {
             string folder = Path.Combine(Path.GetTempPath(), "GTLauncher.Updater-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             string updater = Path.Combine(folder, UpdaterName);
             File.Copy(Path.Combine(App.ExeFolder, UpdaterName), updater);
-            var info = new ProcessStartInfo(updater, $"\"{App.ExeFolder.TrimEnd('\\')}\" {Process.GetCurrentProcess().Id}") { UseShellExecute = false, WorkingDirectory = folder };
+            var info = new ProcessStartInfo(updater, $"\"{App.ExeFolder.TrimEnd('\\')}\" {Process.GetCurrentProcess().Id} {option}") { UseShellExecute = false, WorkingDirectory = folder };
             using (Process.Start(info)) { }
-            _host.Exit();
         }
 
         private void Show(string message) => MessageDialog.Show(_host.OwnerOrNull, message, Text.Get("Ok"));

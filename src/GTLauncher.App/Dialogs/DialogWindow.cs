@@ -16,6 +16,17 @@ namespace GTLauncher.UI.Dialogs
     /// <summary>모든 보조 창의 공통 모양</summary>
     public class DialogWindow : Window
     {
+        static DialogWindow() => EventManager.RegisterClassHandler(typeof(ComboBox), PreviewMouseWheelEvent, new MouseWheelEventHandler(OnComboBoxWheel));
+
+        // 창을 스크롤하려다 목록의 값을 바꾸지 않게 한다.
+        private static void OnComboBoxWheel(object sender, MouseWheelEventArgs e)
+        {
+            var box = (ComboBox) sender;
+            if (box.IsDropDownOpen) return;
+            e.Handled = true;
+            (VisualTreeHelper.GetParent(box) as UIElement)?.RaiseEvent(new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta) { RoutedEvent = MouseWheelEvent, Source = box });
+        }
+
         public DialogWindow()
         {
             SetResourceReference(BackgroundProperty, "Back");

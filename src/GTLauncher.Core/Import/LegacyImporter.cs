@@ -13,7 +13,7 @@ namespace GTLauncher.Core.Import
 {
     public enum ImportIssueKind
     {
-        LayoutUnreadable, LayoutFromBackup, GeneralUnreadable, CaptureUnreadable,
+        LayoutUnreadable, LayoutFromBackup, LayoutMissing, GeneralUnreadable, CaptureUnreadable,
         TileUnreadable, ImageUnreadable, BrokenPageLink, OrphanTiles, TileOutsidePage, BackNoLongerExits, System32Target, HotkeyDropped
     }
 
@@ -26,26 +26,20 @@ namespace GTLauncher.Core.Import
 
         /// <summary>
         /// 실행 파일 폴더와, Program Files에 설치했을 때 Windows가 대신 저장하는 VirtualStore를 함께 찾는다.
-        /// 둘 다 있으면 더 최근에 바뀐 쪽을 쓴다. 원본은 읽기만 한다.
+        /// Windows는 파일마다 따로 옮겨 저장하므로, 파일별로 더 최근에 바뀐 쪽을 쓴다. 원본은 읽기만 한다.
         /// </summary>
         public static LegacyFiles Find(string exeFolder, string localAppData)
         {
             string root = Path.GetPathRoot(exeFolder) ?? "";
             string virtualStore = Path.Combine(localAppData, "VirtualStore", exeFolder.Substring(root.Length));
-            var folder = new[] { exeFolder, virtualStore }
-                .Where(f => new[] { LayoutName, GeneralName, CaptureName }.Any(n => File.Exists(Path.Combine(f, n))))
-                .OrderByDescending(f => new[] { LayoutName, GeneralName, CaptureName }.Max(n => File.GetLastWriteTimeUtc(Path.Combine(f, n))))
-                .FirstOrDefault();
-            if (folder == null) return null;
-
-            return new LegacyFiles(folder, Read(folder, LayoutName), Read(folder, LayoutName + ".bak"), Read(folder, GeneralName), Read(folder, CaptureName));
-        }
-
-        private static string Read(string folder, string name)
-        {
-            string path = Path.Combine(folder, name);
+            string Newest(string name) => new[] { virtualStore, exeFolder }.Select(f => Path.Combine(f, name)).Where(File.Exists).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
             // 잠긴 파일을 없는 것으로 보면 빈 설정을 가져오게 되므로 예외를 그대로 알린다.
-            return File.Exists(path) ? File.ReadAllText(path) : null;
+            string Read(string path) => path == null ? null : File.ReadAllText(path);
+
+            string layout = Newest(LayoutName), backup = Newest(LayoutName + ".bak"), general = Newest(GeneralName), capture = Newest(CaptureName);
+            string first = layout ?? backup ?? general ?? capture;
+            if (first == null) return null;
+            return new LegacyFiles(Path.GetDirectoryName(first), Read(layout), Read(backup), Read(general), Read(capture));
         }
     }
 
@@ -60,7 +54,8 @@ namespace GTLauncher.Core.Import
             var issues = new List<ImportIssue>();
 
             var layoutJson = TryParse(files.Layout);
-            if (layoutJson == null && files.Layout != null)
+            if (layoutJson == null && files.Layout == null && files.LayoutBackup == null) issues.Add(new ImportIssue(ImportIssueKind.LayoutMissing));
+            else if (layoutJson == null)
             {
                 layoutJson = TryParse(files.LayoutBackup);
                 issues.Add(new ImportIssue(layoutJson == null ? ImportIssueKind.LayoutUnreadable : ImportIssueKind.LayoutFromBackup));
@@ -323,7 +318,12 @@ namespace GTLauncher.Core.Import
         private static IEnumerable<JObject> Objects(JToken token) => (token as JArray)?.OfType<JObject>() ?? Enumerable.Empty<JObject>();
         private static string Text(JObject o, string name) => o?[name]?.Type == JTokenType.String ? (string) o[name] : null;
         private static bool Bool(JObject o, string name, bool fallback) => o?[name]?.Type == JTokenType.Boolean ? (bool) o[name] : fallback;
-        private static int Int(JObject o, string name) => o[name]?.Type == JTokenType.Integer || o[name]?.Type == JTokenType.Float ? (int) o[name] : 0;
+        private static int Int(JObject o, string name)
+        {
+            if (o[name]?.Type != JTokenType.Integer && o[name]?.Type != JTokenType.Float) return 0;
+            double value = (double) o[name];
+            return value >= int.MinValue && value <= int.MaxValue ? (int) value : 0;
+        }
         private static int Fps(int value, int fallback) => value < 1 ? fallback : Math.Min(60, value);
         private static string Shorten(string s) => s.Length <= 80 ? s : s.Substring(0, 80) + "…";
 

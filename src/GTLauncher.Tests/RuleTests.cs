@@ -60,6 +60,8 @@ namespace GTLauncher.Tests
             Assert.Contains("-i audio=\"마이크(USB PnP)\"", args);
             Assert.EndsWith("-y \"C:\\a b\\x.mkv\"", args);
             Assert.DoesNotContain("dshow", FFmpegCommands.Record(new PixelRect(0, 0, 100, 100), 15, true, null, "x.mkv"));
+            Assert.True(FFmpegCommands.IsIncomplete("av_interleaved...\nError writing trailer of x.mp4: No space left on device"));
+            Assert.False(FFmpegCommands.IsIncomplete("[mp4] Starting second pass: moving the moov atom to the beginning of the file"));
         }
 
         [Fact]

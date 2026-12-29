@@ -14,21 +14,24 @@ namespace GTLauncher.Windows.Shell
         private static readonly HttpClient Http = CreateClient();
 
         /// <summary>최신 릴리스 정보. 연결하지 못하면 HttpRequestException, 해석할 수 없으면 null</summary>
-        public async Task<string> GetLatestReleaseJsonAsync(string repository)
-        {
-            using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
-            using (var response = await GetAsync($"https://api.github.com/repos/vip00112/{repository}/releases/latest", timeout.Token).ConfigureAwait(false))
-            {
-                return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            }
-        }
+        public Task<string> GetLatestReleaseJsonAsync(string repository) => GetTextAsync($"https://api.github.com/repos/vip00112/{repository}/releases/latest", CancellationToken.None);
 
-        public async Task<string> GetTextAsync(string url)
+        public async Task<string> GetTextAsync(string url, CancellationToken cancel)
         {
-            using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
-            using (var response = await GetAsync(url, timeout.Token).ConfigureAwait(false))
+            using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel))
             {
-                return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                timeout.CancelAfter(TimeSpan.FromSeconds(20));
+                try
+                {
+                    using (var response = await GetAsync(url, timeout.Token).ConfigureAwait(false))
+                    using (timeout.Token.Register(response.Dispose))
+                    {
+                        return await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    }
+                }
+                catch (Exception) when (cancel.IsCancellationRequested) { throw new OperationCanceledException(cancel); }
+                // 시간 초과를 사용자의 취소로 오인하지 않게 한다.
+                catch (Exception e) when (timeout.IsCancellationRequested) { throw new HttpRequestException("The server did not respond in time", e); }
             }
         }
 

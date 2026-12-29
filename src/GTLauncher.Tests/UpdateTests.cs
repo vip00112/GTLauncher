@@ -64,7 +64,7 @@ namespace GTLauncher.Tests
         public void Swap_replaces_files_removes_obsolete_ones_and_leaves_user_files()
         {
             using var t = Install();
-            new FileSwap(t["app"], t["new"], t["old"], 0).Apply();
+            new FileSwap(t["app"], t.Path, 0).Apply();
             Assert.Equal("new", File.ReadAllText(t[@"app\GTLauncher.exe"]));
             Assert.Equal("new", File.ReadAllText(t[@"app\ko\added.dll"]));
             Assert.False(File.Exists(t[@"app\gone.dll"]));
@@ -78,7 +78,7 @@ namespace GTLauncher.Tests
             using var t = Install();
             using (new FileStream(t[@"app\Core.dll"], FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                Assert.ThrowsAny<Exception>(() => new FileSwap(t["app"], t["new"], t["old"], 0).Apply());
+                Assert.ThrowsAny<Exception>(() => new FileSwap(t["app"], t.Path, 0).Apply());
             }
             AssertOldVersion(t);
         }
@@ -87,9 +87,55 @@ namespace GTLauncher.Tests
         public void A_version_that_does_not_start_can_be_rolled_back()
         {
             using var t = Install();
-            var swap = new FileSwap(t["app"], t["new"], t["old"], 0);
+            var swap = new FileSwap(t["app"], t.Path, 0);
             swap.Apply();
             swap.Rollback();
+            AssertOldVersion(t);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        [InlineData(6)]
+        public void An_update_stopped_at_any_step_is_restored_by_a_new_process(int steps)
+        {
+            using var t = Install();
+            // 교체를 시작한 뒤 파일을 몇 개만 옮기고 전원이 꺼진 상태를 만든다.
+            t.Write("added.txt", "ko\\added.dll\r\n");
+            var moves = new[] { ("app", "old", "Core.dll"), ("new", "app", "Core.dll"), ("app", "old", "files.txt"), ("new", "app", "files.txt"), ("new", "app", @"ko\added.dll"), ("app", "old", "GTLauncher.exe") };
+            foreach (var (from, to, name) in moves.Take(steps))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(t[to + "\\" + name]));
+                File.Move(t[from + "\\" + name], t[to + "\\" + name]);
+            }
+
+            var swap = new FileSwap(t["app"], t.Path, 0);
+            Assert.True(swap.IsInterrupted);
+            swap.Rollback();
+            AssertOldVersion(t);
+            Assert.StartsWith("GTLauncher.exe", File.ReadAllText(t[@"app\files.txt"]));
+            Assert.Contains("gone.dll", File.ReadAllText(t[@"app\files.txt"]));
+            Assert.False(swap.IsInterrupted);
+        }
+
+        [Fact]
+        public void A_rollback_that_fails_halfway_can_be_finished_later()
+        {
+            using var t = Install();
+            var swap = new FileSwap(t["app"], t.Path, 0);
+            swap.Apply();
+            Assert.False(swap.IsInterrupted);
+            using (new FileStream(t[@"app\Core.dll"], FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                Assert.Throws<RollbackException>(() => swap.Rollback());
+            }
+            var next = new FileSwap(t["app"], t.Path, 0);
+            Assert.True(next.IsInterrupted);
+            next.Rollback();
             AssertOldVersion(t);
         }
 

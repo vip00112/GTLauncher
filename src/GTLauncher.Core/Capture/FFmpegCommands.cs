@@ -33,6 +33,9 @@ namespace GTLauncher.Core.Capture
         /// <summary>입력 장치를 모두 열고 기록을 시작했는지</summary>
         public static bool HasStarted(string output) => output.Contains("Output #0");
 
+        /// <summary>종료 코드가 0이어도 파일 끝을 쓰지 못했는지. 디스크가 가득 차면 재생할 수 없는 파일이 남는다.</summary>
+        public static bool IsIncomplete(string output) => output.Contains("Error writing trailer") || output.Contains("No space left on device");
+
         /// <summary>사용자에게 보여 줄 오류 줄만 고른다.</summary>
         public static string FindErrors(string output)
         {

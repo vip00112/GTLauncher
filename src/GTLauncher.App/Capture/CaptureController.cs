@@ -75,6 +75,8 @@ namespace GTLauncher.UI.Capture
             // 메뉴에서 고르면 활성 창이 메뉴가 되므로, 원하는 창을 누를 시간을 준다.
             if (fromMenu && command == AppCommand.CaptureActiveWindow) delay = Math.Max(delay, MenuDelaySeconds);
             await CountDownAsync(delay);
+            // 앞에서 캡처한 결과 알림이 이번 그림에 찍히지 않게 한다.
+            await ToastWindow.CloseCurrentAsync();
 
             Bitmap image;
             if (command == AppCommand.CaptureRegion)
@@ -94,8 +96,20 @@ namespace GTLauncher.UI.Capture
 
             using (image)
             {
-                string file = SaveImage(image, out bool usedFallback);
+                // 저장에 실패해도 그림을 붙여 넣을 수는 있게 먼저 복사한다.
                 bool copied = CopyToClipboard(image);
+                string file;
+                bool usedFallback;
+                try
+                {
+                    file = SaveImage(image, out usedFallback);
+                }
+                catch (Exception e) when (copied && IsFileError(e))
+                {
+                    Log.Error("Cannot save the capture", e);
+                    ToastWindow.ShowMessage(Text.Get("CopiedNotSaved", e.Message));
+                    return;
+                }
                 string message = Text.Get(usedFallback ? "CapturedFallback" : copied ? "Captured" : "CapturedNoClipboard", Path.GetFileName(file), Path.GetDirectoryName(file));
                 ToastWindow.ShowFile(message, file, (Text.Get("EditImage"), () => new ImageEditorWindow(_host, file).Show()), (Text.Get("OpenLocation"), () => ShellService.ShowInFolder(file)));
             }
@@ -110,9 +124,6 @@ namespace GTLauncher.UI.Capture
                 toast.SetMessage(Text.Get("Countdown", left));
                 await Task.Delay(1000);
             }
-            toast.Close();
-            // 알림이 화면에서 완전히 사라진 다음에 캡처한다.
-            await Task.Delay(150);
         }
 
         private PixelRect? FullScreenArea()
@@ -136,7 +147,7 @@ namespace GTLauncher.UI.Capture
             {
                 return Save(image, settings.ImageFolder ?? DefaultFolder, settings.Format);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ExternalException)
+            catch (Exception e) when (IsFileError(e))
             {
                 // 저장 폴더가 있는 드라이브가 빠져 있어도 캡처한 그림을 잃지 않게 한다. 설정은 바꾸지 않는다.
                 Log.Error("Capture folder is not available", e);
@@ -144,6 +155,9 @@ namespace GTLauncher.UI.Capture
                 return Save(image, FallbackFolder(Environment.SpecialFolder.MyPictures), settings.Format);
             }
         }
+
+        private static bool IsFileError(Exception e) =>
+            e is IOException || e is UnauthorizedAccessException || e is ExternalException || e is ArgumentException || e is NotSupportedException;
 
         private static string Save(Bitmap image, string folder, string format)
         {
@@ -234,6 +248,9 @@ namespace GTLauncher.UI.Capture
 
             var settings = _host.Settings.Capture;
             RecordResult result;
+            await ToastWindow.CloseCurrentAsync();
+            // 기다리는 동안 단축키로 먼저 시작했거나 창을 닫았을 수 있다.
+            if (_recordWindow == null || _recorder.State != RecorderState.Idle) return;
             try
             {
                 string folder = settings.RecordFolder ?? DefaultFolder;
@@ -261,7 +278,7 @@ namespace GTLauncher.UI.Capture
                 File.Delete(probe);
                 return true;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException)
+            catch (Exception e) when (IsFileError(e))
             {
                 return false;
             }

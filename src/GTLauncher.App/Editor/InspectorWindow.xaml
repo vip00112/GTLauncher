@@ -28,6 +28,10 @@
           <TextBlock x:Name="SizeHint" Style="{DynamicResource Hint}" Margin="8,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
       </DockPanel>
+      <DockPanel x:Name="OutsidePanel" Margin="0,0,0,10">
+        <Button DockPanel.Dock="Right" Content="{ui:Tr BringInside}" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnBringInside" />
+        <TextBlock x:Name="OutsideText" Foreground="{DynamicResource Error}" FontSize="12" VerticalAlignment="Center" />
+      </DockPanel>
     </StackPanel>
 
     <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="16,12">

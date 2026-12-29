@@ -33,8 +33,15 @@ namespace GTLauncher.UI
             string profile = e.Args.FirstOrDefault(a => a.StartsWith(option, StringComparison.OrdinalIgnoreCase))?.Substring(option.Length) ?? "";
             Profile = new string(profile.Where(char.IsLetterOrDigit).ToArray());
 
+            if (Profile == "" && UpdateController.RecoverInterrupted())
+            {
+                Shutdown();
+                return;
+            }
             if (Profile == "" && CompatibilityFlag.Remove(ExePath))
             {
+                // 일부러 끝내는 것이므로 업데이터가 실행 실패로 보고 되돌리지 않게 한다.
+                UpdateController.MarkHealthy();
                 CompatibilityFlag.Restart(ExePath, "");
                 Shutdown();
                 return;
@@ -45,6 +52,7 @@ namespace GTLauncher.UI
             _instance = SingleInstance.TryStart(Profile, () => Dispatcher.BeginInvoke((Action) (() => _host?.ShowLauncher())), out bool noWindowShown);
             if (_instance == null)
             {
+                UpdateController.MarkHealthy();
                 if (noWindowShown) MessageDialog.Show(null, Text.Get("AlreadyRunning"), Text.Get("Ok"));
                 Shutdown();
                 return;
@@ -61,7 +69,11 @@ namespace GTLauncher.UI
             TaskScheduler.UnobservedTaskException += (s, x) => Log.Error("Task", x.Exception);
 
             _host = new AppHost();
-            if (!_host.Start()) Shutdown();
+            if (!_host.Start())
+            {
+                UpdateController.MarkHealthy();
+                Shutdown();
+            }
         }
 
         private void OnUnexpectedError(Exception e)

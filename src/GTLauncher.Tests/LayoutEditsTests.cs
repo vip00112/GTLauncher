@@ -56,6 +56,32 @@ namespace GTLauncher.Tests
         }
 
         [Fact]
+        public void Pasting_in_the_corner_never_hides_a_copy_and_keeps_the_arrangement()
+        {
+            var canvas = Doc().Canvas;
+            var a = Make(canvas.BodyWidth - 220, canvas.BodyHeight - 30);
+            var b = Make(canvas.BodyWidth - 100, canvas.BodyHeight - 30);
+            var doc = Doc(a, b);
+            for (int i = 0; i < 6; i++) doc = doc.Paste(doc.HomePageId, new[] { a, b }, out _);
+
+            var bounds = doc.Home.Tiles.Select(t => t.Bounds).ToList();
+            Assert.Equal(14, bounds.Distinct().Count());
+            for (int i = 0; i < bounds.Count; i += 2) Assert.Equal((120, 0), (bounds[i + 1].X - bounds[i].X, bounds[i + 1].Y - bounds[i].Y));
+            Assert.All(bounds, r => Assert.False(r.X < 0 || r.Y < 0 || r.Right > canvas.BodyWidth || r.Bottom > canvas.BodyHeight));
+        }
+
+        [Fact]
+        public void Tiles_outside_the_page_can_be_brought_back()
+        {
+            var doc = Doc(Make(0, 0), Make(5000, 0), Make(5000, 0));
+            Assert.Equal(2, LayoutEdits.CountOutside(doc));
+            var fixedDoc = LayoutEdits.BringInside(doc);
+            Assert.Equal(0, LayoutEdits.CountOutside(fixedDoc));
+            Assert.Equal(3, fixedDoc.Home.Tiles.Select(t => t.Bounds).Distinct().Count());
+            Assert.Same(doc.Home.Tiles[0], fixedDoc.Home.Tiles[0]);
+        }
+
+        [Fact]
         public void New_tiles_go_to_the_nearest_free_place()
         {
             var doc = Doc(Make(0, 0), Make(100, 0));

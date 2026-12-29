@@ -191,12 +191,20 @@ namespace GTLauncher.UI.Capture
             try
             {
                 string extension = Path.GetExtension(file).ToLowerInvariant();
-                BitmapEncoder encoder = extension == ".jpg" ? new JpegBitmapEncoder { QualityLevel = 92 } : extension == ".bmp" ? new BmpBitmapEncoder() : (BitmapEncoder) new PngBitmapEncoder();
+                BitmapEncoder encoder = extension == ".jpg" || extension == ".jpeg" ? new JpegBitmapEncoder { QualityLevel = 92 } : extension == ".bmp" ? new BmpBitmapEncoder() : (BitmapEncoder) new PngBitmapEncoder();
                 encoder.Frames.Add(BitmapFrame.Create(Render()));
                 string temp = file + ".tmp";
-                using (var stream = File.Create(temp)) encoder.Save(stream);
-                File.Copy(temp, file, true);
-                File.Delete(temp);
+                try
+                {
+                    using (var stream = File.Create(temp)) encoder.Save(stream);
+                    // 덮어쓰다 디스크가 가득 차도 원래 그림이 남도록 다 쓴 파일과 바꾼다.
+                    if (File.Exists(file)) File.Replace(temp, file, null, true);
+                    else File.Move(temp, file);
+                }
+                finally
+                {
+                    File.Delete(temp);
+                }
 
                 _file = file;
                 _savedStrokes = Ink.Strokes.Count;

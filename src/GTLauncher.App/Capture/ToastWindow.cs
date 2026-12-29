@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -57,7 +58,12 @@ namespace GTLauncher.UI.Capture
             border.SetResourceReference(Border.BorderBrushProperty, "Edge");
             Content = border;
 
-            SourceInitialized += (s, e) => WindowStyles.HideFromTaskSwitcher(new WindowInteropHelper(this).Handle, true);
+            SourceInitialized += (s, e) =>
+            {
+                var handle = new WindowInteropHelper(this).Handle;
+                WindowStyles.HideFromTaskSwitcher(handle, true);
+                WindowStyles.ExcludeFromCapture(handle);
+            };
             ContentRendered += (s, e) => Place();
             SizeChanged += (s, e) => Dispatcher.BeginInvoke((Action) Place);
             MouseEnter += (s, e) => _timer.Stop();
@@ -93,6 +99,14 @@ namespace GTLauncher.UI.Capture
 
         /// <summary>초를 세는 알림. 닫을 때까지 남아 있다.</summary>
         public static ToastWindow ShowCountdown(string message) => Open(message, null, 0);
+
+        /// <summary>떠 있는 알림을 닫고 화면에서 사라질 때까지 기다린다. 캡처하기 전에 부른다.</summary>
+        public static async Task CloseCurrentAsync()
+        {
+            if (_current == null) return;
+            _current.Close();
+            await Task.Delay(150);
+        }
 
         public void SetMessage(string message) => _message.Text = message;
 

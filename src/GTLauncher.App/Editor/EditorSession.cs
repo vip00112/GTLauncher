@@ -39,6 +39,7 @@ namespace GTLauncher.UI.Editor
 
         /// <summary>편집 항목 입력란으로 초점을 옮겨 달라는 요청</summary>
         public event Action PropertiesRequested;
+        public event Action SaveRequested;
 
         public void Apply(LayoutDocument document, string mergeKey = null)
         {
@@ -96,14 +97,23 @@ namespace GTLauncher.UI.Editor
 
         public void RequestProperties() => PropertiesRequested?.Invoke();
 
-        public void Undo()
-        {
-            if (_history.Undo()) Refresh();
-        }
+        public void RequestSave() => SaveRequested?.Invoke();
 
-        public void Redo()
+        public void Undo() => Step(_history.Undo);
+        public void Redo() => Step(_history.Redo);
+
+        private void Step(Func<bool> move)
         {
-            if (_history.Redo()) Refresh();
+            _preview = null;
+            var before = Document;
+            if (!move()) return;
+            // 보고 있지 않은 페이지가 바뀌면 그 페이지로 옮겨 무엇이 바뀌었는지 보이게 한다.
+            if (ReferenceEquals(before.FindPage(PageId), Document.FindPage(PageId)))
+            {
+                var changed = Document.Pages.FirstOrDefault(p => !ReferenceEquals(before.FindPage(p.Id), p));
+                if (changed != null) PageId = changed.Id;
+            }
+            Refresh();
         }
 
         public void Copy()

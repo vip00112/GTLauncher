@@ -47,7 +47,7 @@ namespace GTLauncher.Windows.Interop
         [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr window, IntPtr dc);
         [DllImport("user32.dll")] public static extern bool SetWindowDisplayAffinity(IntPtr window, uint affinity);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out RECT value, int size);
-        [DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr dest, int x, int y, int width, int height, IntPtr source, int sourceX, int sourceY, int operation);
+        [DllImport("gdi32.dll", SetLastError = true)] public static extern bool BitBlt(IntPtr dest, int x, int y, int width, int height, IntPtr source, int sourceX, int sourceY, int operation);
         [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
@@ -80,6 +80,16 @@ namespace GTLauncher.Windows.Interop
             void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string folder);
             void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arguments, int max);
             void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string arguments);
+        }
+
+        [ComImport, Guid("45E2B4AE-B1C3-11D0-B92F-00A0C90312E1"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        public interface IShellLinkDataList
+        {
+            void AddDataBlock(IntPtr block);
+            void CopyDataBlock(uint signature, out IntPtr block);
+            void RemoveDataBlock(uint signature);
+            void GetFlags(out uint flags);
+            void SetFlags(uint flags);
         }
 
         [StructLayout(LayoutKind.Sequential)]

@@ -101,15 +101,23 @@ namespace GTLauncher.Windows.Shell
         {
             noWindowShown = false;
             string name = string.IsNullOrEmpty(profile) ? "GTLauncher" : "GTLauncher." + profile;
-            var mutex = new Mutex(true, name, out bool isFirst);
-            if (isFirst) return new SingleInstance(mutex, name + ".Show", onShow);
-
-            mutex.Dispose();
-            if (EventWaitHandle.TryOpenExisting(name + ".Show", out var show))
+            try
             {
-                using (show) show.Set();
+                var mutex = new Mutex(true, name, out bool isFirst);
+                if (isFirst) return new SingleInstance(mutex, name + ".Show", onShow);
+
+                mutex.Dispose();
+                if (EventWaitHandle.TryOpenExisting(name + ".Show", out var show))
+                {
+                    using (show) show.Set();
+                    return null;
+                }
             }
-            else noWindowShown = true;
+            catch (UnauthorizedAccessException)
+            {
+                // 관리자 권한으로 실행 중인 것이 있으면 신호를 보낼 수 없다.
+            }
+            noWindowShown = true;
             return null;
         }
 

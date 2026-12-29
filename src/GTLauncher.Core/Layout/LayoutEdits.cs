@@ -56,11 +56,24 @@ namespace GTLauncher.Core.Layout
             if (copied.Count == 0) return doc;
 
             var page = doc.FindPage(pageId);
-            int shift = 0;
-            int maxShift = Math.Min(doc.Canvas.BodyWidth, doc.Canvas.BodyHeight) / 2;
-            while (shift < maxShift && copied.Any(c => page.Tiles.Any(t => t.Bounds == c.Bounds.Offset(shift, shift)))) shift += CanvasSize.Cell;
+            var used = new HashSet<UnitRect>(page.Tiles.Select(t => t.Bounds));
+            int left = copied.Min(c => c.Bounds.X), top = copied.Min(c => c.Bounds.Y);
+            int width = copied.Max(c => c.Bounds.Right) - left, height = copied.Max(c => c.Bounds.Bottom) - top;
+            // 배치가 흐트러지지 않게 전체를 한 덩어리로 화면 안에 둔다.
+            UnitRect[] Shifted(int x, int y)
+            {
+                int dx = Clamp(left + x, 0, doc.Canvas.BodyWidth - width) - left, dy = Clamp(top + y, 0, doc.Canvas.BodyHeight - height) - top;
+                return copied.Select(c => MoveInside(c.Bounds.Offset(dx, dy), doc.Canvas)).ToArray();
+            }
 
-            var added = copied.Select(c => c with { Id = Guid.NewGuid(), Bounds = MoveInside(c.Bounds.Offset(shift, shift), doc.Canvas) }).ToArray();
+            // 오른쪽 아래로 비킬 자리가 없으면 다른 방향을 찾는다. 그대로 겹치면 붙여 넣은 줄 모르고 여러 번 누르게 된다.
+            var directions = new[] { (1, 1), (1, 0), (0, 1), (-1, -1), (-1, 0), (0, -1) };
+            int steps = Math.Max(doc.Canvas.Columns, doc.Canvas.Rows);
+            var bounds = directions
+                .SelectMany(d => Enumerable.Range(0, steps).Select(step => Shifted(d.Item1 * step * CanvasSize.Cell, d.Item2 * step * CanvasSize.Cell)))
+                .FirstOrDefault(b => !b.Any(used.Contains)) ?? Shifted(0, 0);
+
+            var added = copied.Select((c, i) => c with { Id = Guid.NewGuid(), Bounds = bounds[i] }).ToArray();
             newIds = added.Select(t => t.Id).ToArray();
             return doc.AddTiles(pageId, added);
         }
@@ -73,6 +86,22 @@ namespace GTLauncher.Core.Layout
 
         public static bool IsFullyOutside(UnitRect rect, CanvasSize canvas) =>
             !rect.Intersects(new UnitRect(0, 0, canvas.BodyWidth, canvas.BodyHeight));
+
+        public static int CountOutside(LayoutDocument doc) => doc.Pages.Sum(p => p.Tiles.Count(t => IsFullyOutside(t.Bounds, doc.Canvas)));
+
+        /// <summary>페이지 밖에 있어 보이지 않는 타일을 가까운 빈 자리로 옮긴다.</summary>
+        public static LayoutDocument BringInside(LayoutDocument doc)
+        {
+            foreach (var page in doc.Pages)
+            {
+                foreach (var tile in page.Tiles.Where(t => IsFullyOutside(t.Bounds, doc.Canvas)))
+                {
+                    var spot = FindFreeSpot(doc.FindPage(page.Id), doc.Canvas, tile.Bounds.Width, tile.Bounds.Height, tile.Bounds.X, tile.Bounds.Y);
+                    doc = doc.UpdateTiles(page.Id, new[] { tile.Id }, t => t with { Bounds = spot });
+                }
+            }
+            return doc;
+        }
 
         /// <summary>지정한 위치에서 가장 가까운 빈 자리를 찾는다. 빈 자리가 없으면 지정한 위치를 돌려준다.</summary>
         public static UnitRect FindFreeSpot(Page page, CanvasSize canvas, int width, int height, int x, int y)

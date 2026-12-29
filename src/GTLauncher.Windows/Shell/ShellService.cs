@@ -162,7 +162,13 @@ namespace GTLauncher.Windows.Shell
                 // 스토어 앱처럼 파일 경로가 없는 바로가기는 .lnk를 그대로 쓴다.
                 string file = target.ToString();
                 if (file == "" || (!File.Exists(file) && !Directory.Exists(file))) return null;
-                return new OpenTarget(file, arguments.ToString(), folder.ToString());
+                // 설치 프로그램이 만든 일부 바로가기는 실제 프로그램이 아니라 아이콘용 파일을 가리킨다.
+                string installer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Installer") + @"\";
+                if (file.StartsWith(installer, StringComparison.OrdinalIgnoreCase)) return null;
+
+                const uint runAsAdmin = 0x2000;
+                ((Native.IShellLinkDataList) link).GetFlags(out uint flags);
+                return new OpenTarget(file, arguments.ToString(), folder.ToString(), (flags & runAsAdmin) != 0);
             }
             finally
             {

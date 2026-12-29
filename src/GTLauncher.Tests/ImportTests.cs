@@ -108,6 +108,29 @@ namespace GTLauncher.Tests
             var lost = Run(cut);
             Assert.Equal(ImportIssueKind.LayoutUnreadable, lost.Issues.Single().Kind);
             Assert.Single(lost.Layout.Pages);
+            // 저장 도중 꺼져 백업만 남은 경우와, 레이아웃 파일이 아예 없는 경우
+            var onlyBackup = Run(null, backup: good);
+            Assert.Equal(ImportIssueKind.LayoutFromBackup, onlyBackup.Issues.Single().Kind);
+            Assert.Single(onlyBackup.Layout.Home.Tiles);
+            Assert.Equal(ImportIssueKind.LayoutMissing, Run(null, general: "{}").Issues.Single().Kind);
+        }
+
+        [Theory]
+        [InlineData("99999999999")]
+        [InlineData("-1e300")]
+        [InlineData("123456789012345678901234567890")]
+        public void Numbers_out_of_range_do_not_stop_the_import(string number) =>
+            Assert.Equal(0, Run(LayoutFile(Item("1")).ToString(), capture: "{\"Timer\":" + number + "}").Settings.Capture.DelaySeconds);
+
+        [Fact]
+        public void Each_file_is_taken_from_the_place_where_it_is_newest()
+        {
+            using var t = new TempFolder();
+            string exe = t[@"Program Files (x86)\GTLauncher"], redirected = Path.Combine("local", "VirtualStore", exe.Substring(Path.GetPathRoot(exe).Length));
+            File.SetLastWriteTimeUtc(t.Write(@"Program Files (x86)\GTLauncher\Setting.Layout.json", "layout"), DateTime.UtcNow.AddDays(-1));
+            t.Write(Path.Combine(redirected, "Setting.Capture.json"), "capture");
+            var files = LegacyFiles.Find(exe, t["local"]);
+            Assert.Equal(("layout", "capture"), (files.Layout, files.Capture));
         }
 
         [Theory]

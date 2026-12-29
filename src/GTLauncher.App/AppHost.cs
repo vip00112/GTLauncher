@@ -71,6 +71,7 @@ namespace GTLauncher.UI
             _tray = new TrayIcon(BuildMenu, ToggleLauncher);
             _hotkeys.Pressed += OnHotkey;
             Launcher.ContentRendered += (s, e) => OnFirstRender(importIssues, settingsProblem);
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnSystemColorsChanged;
             Launcher.Show();
             return true;
         }
@@ -148,20 +149,15 @@ namespace GTLauncher.UI
 
                     Log.Info("Importing 2.x settings from " + legacy.Folder);
                     var result = LegacyImporter.Import(legacy, Images.Add, Text.Get("HomePage"), Text.Get("RecoveredPage"));
-                    var saved = _layoutStore.Save(result.Layout);
                     Document = result.Layout;
-                    // 레이아웃을 저장하지 못했으면 다음 실행 때 다시 가져오도록 설정도 저장하지 않는다.
-                    if (saved.IsOk)
+                    // 레이아웃 파일이 생기면 다시 가져오지 않으므로 설정을 먼저 저장한다.
+                    if (!File.Exists(_data.SettingsFile) && !_settingsStore.IsBlocked)
                     {
-                        if (!File.Exists(_data.SettingsFile))
-                        {
-                            Settings = result.Settings;
-                            _settingsStore.Save(Settings);
-                        }
-                        _layoutStore.KeepPermanentBackup("imported-2x");
-                        if (App.Profile == "") StartupEntry.Set(App.ExePath, result.RunOnStartup);
+                        Settings = result.Settings;
+                        Report(_settingsStore.Save(Settings));
                     }
-                    else Report(saved);
+                    if (App.Profile == "") StartupEntry.Set(App.ExePath, result.RunOnStartup);
+                    if (Report(_layoutStore.Save(Document))) _layoutStore.KeepPermanentBackup("imported-2x");
                     issues = result.Issues;
                     return true;
                 }
@@ -177,10 +173,11 @@ namespace GTLauncher.UI
         {
             if (IsStarted) return;
             IsStarted = true;
-            Updates.MarkHealthy();
+            UpdateController.MarkHealthy();
 
             var failed = _hotkeys.Apply(ActiveHotkeys());
             if (importIssues != null) MessageDialog.Show(Launcher, DescribeImport(importIssues), Text.Get("Ok"));
+            if (_data.MovedFrom != null) MessageDialog.Show(Launcher, Text.Get("DataMoved", _data.MovedFrom, _data.Path), Text.Get("Ok"));
             if (settingsProblem) MessageDialog.Show(Launcher, Text.Get(_settingsStore.IsBlocked ? "SettingsLocked" : "SettingsDamaged", _data.SettingsFile), Text.Get("Ok"));
             if (failed.Count > 0) ToastWindow.ShowMessage(Text.Get("HotkeysInUse", string.Join(", ", failed.Select(c => $"{CommandName(c)} ({Settings.Hotkeys[c]})"))));
 
@@ -263,6 +260,7 @@ namespace GTLauncher.UI
 
         private bool Report(SaveResult result)
         {
+            if (result.OtherVersion != null) MessageDialog.Show(Launcher, Text.Get("SavedOverOther", result.OtherVersion), Text.Get("Ok"));
             if (result.IsOk) return true;
             string reason = result.State == SaveState.Blocked ? Text.Get("SaveBlocked") : result.Error;
             MessageDialog.Show(Launcher, Text.Get("SaveFailed", _data.Path, reason), Text.Get("Ok"));
@@ -300,9 +298,9 @@ namespace GTLauncher.UI
 
             return new[]
             {
-                new MenuEntry(Text.Get(Launcher.IsVisible ? "HideLauncher" : "ShowLauncher"), ToggleVisible, Gesture(AppCommand.ToggleLauncher)),
+                new MenuEntry(Text.Get(Launcher.IsVisible ? "HideLauncher" : "ShowLauncher"), Launcher.IsVisible && Launcher.IsEditing ? (Action) null : ToggleVisible, Gesture(AppCommand.ToggleLauncher)),
                 // 연결한 타일이 없는 페이지에도 갈 수 있게 한다.
-                new MenuEntry(Text.Get("Pages"), Children: Document.Pages.Select(p => new MenuEntry(p.Name, p.Id == Launcher.CurrentPageId ? null : (Action) (() => { ShowLauncher(); Launcher.GoTo(p.Id); }))).ToList()),
+                new MenuEntry(Text.Get("Pages"), Children: Document.Pages.Select(p => new MenuEntry(p.Name, Launcher.IsEditing || p.Id == Launcher.CurrentPageId ? null : (Action) (() => { ShowLauncher(); Launcher.GoTo(p.Id); }))).ToList()),
                 new MenuEntry(Text.Get("EditLayout"), () => { ShowLauncher(); Launcher.BeginEdit(null); }, "Ctrl+E"),
                 null,
                 new MenuEntry(Text.Get("MenuCapture"), Children: new[]
@@ -382,7 +380,11 @@ namespace GTLauncher.UI
                 {
                     Log.Error($"Launch failed: {result.Target} ({result.Error})");
                     string message = result.State == LaunchState.NotFound ? Text.Get("LaunchNotFound", result.Target) : Text.Get("LaunchFailed", result.Target, result.Error);
-                    if (MessageDialog.Show(Launcher, message, Text.Get("EditTile"), Text.Get("Close")) == 0) Launcher.BeginEdit(tile.Id);
+                    if (MessageDialog.Show(Launcher, message, Text.Get("EditTile"), Text.Get("Close")) == 0)
+                    {
+                        ShowLauncher();
+                        Launcher.BeginEdit(tile.Id);
+                    }
                 }
             }
             finally
@@ -419,11 +421,27 @@ namespace GTLauncher.UI
 
         public void Exit()
         {
-            if (_isExiting) return;
-            if (!Launcher.TryEndEdit()) return;
-            if (Capture.IsRecording && MessageDialog.Show(OwnerOrNull, Text.Get("ExitWhileRecording"), Text.Get("Exit"), Text.Get("Cancel")) != 0) return;
+            if (!_isExiting && PrepareExit()) ExitNow();
+        }
+
+        /// <summary>묻지 않고 끝낸다. PrepareExit로 확인한 다음에만 부른다.</summary>
+        public void ExitNow()
+        {
             _isExiting = true;
             Application.Current.Shutdown();
+        }
+
+        /// <summary>저장하지 않은 내용을 정리한다. 종료를 시작한 뒤에는 창이 닫히는 것을 막을 수 없어 먼저 묻는다.</summary>
+        /// <returns>사용자가 취소했으면 false</returns>
+        public bool PrepareExit()
+        {
+            if (!Launcher.TryEndEdit()) return false;
+            foreach (var editor in Application.Current.Windows.OfType<ImageEditorWindow>().ToList())
+            {
+                editor.Close();
+                if (editor.IsLoaded) return false;
+            }
+            return !Capture.IsRecording || MessageDialog.Show(OwnerOrNull, Text.Get("ExitWhileRecording"), Text.Get("Exit"), Text.Get("Cancel")) == 0;
         }
 
         /// <summary>Windows가 종료될 때 편집하던 내용을 잃지 않게 저장한다. 이전 상태는 백업에 남는다.</summary>
@@ -433,8 +451,16 @@ namespace GTLauncher.UI
             if (edited != null) _layoutStore.Save(edited);
         }
 
+        // 고대비를 켜거나 끄면 바로 반영한다. 항상 떠 있는 창이라 다시 실행할 일이 거의 없다.
+        private void OnSystemColorsChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+        {
+            if (e.Category != Microsoft.Win32.UserPreferenceCategory.Accessibility && e.Category != Microsoft.Win32.UserPreferenceCategory.Color) return;
+            Launcher.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, (Action) (() => Theme.Apply(Settings.General.Theme)));
+        }
+
         public void Dispose()
         {
+            Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnSystemColorsChanged;
             Capture?.Dispose();
             _hotkeys?.Dispose();
             _tray?.Dispose();

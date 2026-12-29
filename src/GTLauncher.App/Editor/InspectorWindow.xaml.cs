@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -27,7 +28,10 @@ namespace GTLauncher.UI.Editor
         private readonly AppHost _host;
         private readonly EditorSession _session;
         private readonly Action _save, _cancel;
-        private bool _isLoading, _isClosing;
+        private readonly Dictionary<Guid, OpenTarget> _lastOpen = new Dictionary<Guid, OpenTarget>();
+        private bool _isLoading, _isClosing, _isChecking;
+        private string _checkedTarget;
+        private IntPtr _launcher;
 
         public InspectorWindow(AppHost host, EditorSession session, Action save, Action cancel)
         {
@@ -75,31 +79,41 @@ namespace GTLauncher.UI.Editor
             Close();
         }
 
-        /// <summary>런처를 가리지 않는 자리에 놓는다.</summary>
         public void PlaceBeside(IntPtr launcher)
         {
-            SourceInitialized += (s, e) =>
+            _launcher = launcher;
+            SourceInitialized += (s, e) => Place(true);
+            ContentRendered += (s, e) => Place(true);
+            // 내용에 따라 높이가 바뀌어도 화면 밖으로 나가지 않게 한다. 사용자가 옮긴 자리는 유지한다.
+            SizeChanged += (s, e) => Dispatcher.BeginInvoke((Action) (() => Place(false)));
+        }
+
+        /// <param name="beside">런처를 가리지 않는 자리로 옮긴다. false이면 지금 자리에서 화면 안으로만 들여놓는다.</param>
+        public void Place(bool beside)
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero || _isClosing) return;
+
+            var target = WindowPlacement.GetRect(_launcher);
+            var size = WindowPlacement.GetRect(handle);
+            var anchor = beside ? target : size;
+            var monitor = Monitors.At(anchor.X + anchor.Width / 2, anchor.Y + anchor.Height / 2);
+            var area = monitor.WorkArea;
+            // 배율이 높은 작은 화면에서도 저장 단추가 가려지지 않게 한다. 넘치는 내용은 스크롤된다.
+            MaxHeight = Math.Min(720, area.Height * 96.0 / monitor.Dpi);
+            int height = Math.Min(size.Height, area.Height);
+
+            int x = size.X, y = size.Y;
+            const int gap = 12;
+            if (beside)
             {
-                var handle = new WindowInteropHelper(this).Handle;
-                void Place()
-                {
-                    var target = WindowPlacement.GetRect(launcher);
-                    var area = Monitors.At(target.X + target.Width / 2, target.Y + target.Height / 2).WorkArea;
-                    var size = WindowPlacement.GetRect(handle);
-                    const int gap = 12;
-                    int x, y;
-                    if (target.Right + gap + size.Width <= area.Right) (x, y) = (target.Right + gap, target.Bottom - size.Height);
-                    else if (target.X - gap - size.Width >= area.X) (x, y) = (target.X - gap - size.Width, target.Bottom - size.Height);
-                    else (x, y) = (target.X + (target.Width - size.Width) / 2, target.Y - gap - size.Height >= area.Y ? target.Y - gap - size.Height : target.Bottom + gap);
-                    x = Math.Max(area.X, Math.Min(x, area.Right - size.Width));
-                    y = Math.Max(area.Y, Math.Min(y, area.Bottom - size.Height));
-                    if (x != size.X || y != size.Y) WindowPlacement.Move(handle, new PixelRect(x, y, size.Width, size.Height));
-                }
-                Place();
-                ContentRendered += (a, b) => Place();
-                // 내용에 따라 높이가 바뀌어도 화면 밖으로 나가지 않게 한다.
-                SizeChanged += (a, b) => Dispatcher.BeginInvoke((Action) Place);
-            };
+                if (target.Right + gap + size.Width <= area.Right) (x, y) = (target.Right + gap, target.Bottom - height);
+                else if (target.X - gap - size.Width >= area.X) (x, y) = (target.X - gap - size.Width, target.Bottom - height);
+                else (x, y) = (target.X + (target.Width - size.Width) / 2, target.Y - gap - height >= area.Y ? target.Y - gap - height : target.Bottom + gap);
+            }
+            x = Math.Max(area.X, Math.Min(x, area.Right - size.Width));
+            y = Math.Max(area.Y, Math.Min(y, area.Bottom - height));
+            if (x != size.X || y != size.Y) WindowPlacement.Move(handle, new PixelRect(x, y, size.Width, height));
         }
 
         private static IReadOnlyList<string> LoadFontNames()
@@ -124,6 +138,10 @@ namespace GTLauncher.UI.Editor
             RowsBox.Value = document.Canvas.Rows - CanvasSize.HeaderRows;
             var placement = LayoutEngine.Compute(document.Canvas, Monitors.Find(_host.Settings.Launcher.Monitor).Info, _host.Settings.Launcher.Dock, _host.Settings.Launcher.CellAdjust);
             SizeHint.Text = Text.Get(placement.IsShrunk ? "SizeShrunk" : "SizeCells");
+
+            int outside = LayoutEdits.CountOutside(document);
+            OutsidePanel.Visibility = outside > 0 ? Visibility.Visible : Visibility.Collapsed;
+            OutsideText.Text = Text.Get("TilesOutside", outside);
 
             var tiles = _session.SelectedTiles;
             var tile = _session.Primary;
@@ -171,17 +189,32 @@ namespace GTLauncher.UI.Editor
                 SetText(FolderBox, open.WorkingDirectory);
                 AdminBox.IsChecked = open.RunAsAdmin;
                 if (open.Arguments != "" || open.WorkingDirectory != "" || open.RunAsAdmin) AdvancedFields.IsExpanded = true;
-                TargetWarning.Visibility = IsMissing(open) ? Visibility.Visible : Visibility.Collapsed;
+                CheckTarget(open);
             }
             if (tile.Action is OpenPage link) FillPages(LinkBox, _session.Document.Pages.Where(p => p.Id != _session.PageId), link.PageId);
         }
 
-        private static bool IsMissing(OpenTarget open)
+        // 연결이 끊긴 네트워크 드라이브는 확인하는 데 오래 걸리므로 화면을 멈추지 않고 한 번에 하나씩만 검사한다.
+        private async void CheckTarget(OpenTarget open)
         {
             var plan = TargetResolver.Resolve(open);
-            // 네트워크 경로는 확인하는 데 오래 걸릴 수 있어 검사하지 않는다.
-            if (plan.IsUri || plan.FileName.StartsWith(@"\\") || plan.FileName.Length < 3 || plan.FileName[1] != ':') return false;
-            return !File.Exists(plan.FileName) && !Directory.Exists(plan.FileName);
+            bool isFile = !plan.IsUri && plan.FileName.Length >= 3 && plan.FileName[1] == ':';
+            string target = isFile ? plan.FileName : null;
+            if (target == null) TargetWarning.Visibility = Visibility.Collapsed;
+            if (target == _checkedTarget) return;
+            _checkedTarget = target;
+            if (_isChecking) return;
+
+            _isChecking = true;
+            string checking;
+            do
+            {
+                checking = _checkedTarget;
+                bool isMissing = checking != null && await Task.Run(() => !File.Exists(checking) && !Directory.Exists(checking));
+                if (checking == _checkedTarget) TargetWarning.Visibility = isMissing ? Visibility.Visible : Visibility.Collapsed;
+            }
+            while (checking != _checkedTarget);
+            _isChecking = false;
         }
 
         private static void FillPages(ComboBox box, IEnumerable<Page> pages, Guid selected)
@@ -244,10 +277,15 @@ namespace GTLauncher.UI.Editor
         private void OnActionKind(object sender, SelectionChangedEventArgs e)
         {
             if (_isLoading) return;
+            foreach (var tile in _session.SelectedTiles)
+            {
+                if (tile.Action is OpenTarget open) _lastOpen[tile.Id] = open;
+            }
             switch (ActionBox.SelectedIndex)
             {
                 case 0:
-                    Change(t => t with { Action = new OpenTarget("") });
+                    // 잠시 다른 동작을 골랐다가 돌아와도 입력해 둔 경로가 남아 있게 한다.
+                    Change(t => t with { Action = _lastOpen.TryGetValue(t.Id, out var last) ? last : new OpenTarget("") });
                     break;
                 case 1:
                     var target = _session.Document.Pages.FirstOrDefault(p => p.Id != _session.PageId);
@@ -413,6 +451,8 @@ namespace GTLauncher.UI.Editor
             _session.AddTile(0, 0);
             FocusProperties();
         }
+
+        private void OnBringInside(object sender, RoutedEventArgs e) => _session.Apply(LayoutEdits.BringInside(_session.Document));
 
         private void OnUndo(object sender, RoutedEventArgs e) => _session.Undo();
         private void OnRedo(object sender, RoutedEventArgs e) => _session.Redo();

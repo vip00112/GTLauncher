@@ -54,7 +54,9 @@ namespace GTLauncher.UI.Controls
 
         private void Move(double by)
         {
-            double value = Math.Min(Maximum, Math.Max(Minimum, (_value ?? Minimum) + by));
+            // 여러 타일의 값이 서로 다르면 기준이 없으므로 바꾸지 않는다.
+            if (_value == null) return;
+            double value = Math.Min(Maximum, Math.Max(Minimum, _value.Value + by));
             Text = Format(value);
             SelectAll();
         }

@@ -182,7 +182,7 @@ namespace GTLauncher.UI.Dialogs
             foreach (var box in new[] { ImageFolderBox, RecordFolderBox })
             {
                 string folder = ReadFolder(box);
-                if (folder == null || (folder.IndexOfAny(Path.GetInvalidPathChars()) < 0 && Path.IsPathRooted(folder))) continue;
+                if (folder == null || (folder.IndexOfAny(Path.GetInvalidPathChars()) < 0 && folder.IndexOfAny(new[] { '?', '*' }) < 0 && folder.LastIndexOf(':') <= 1 && Path.IsPathRooted(folder))) continue;
                 StatusText.Text = Text.Get("FolderInvalid", AutomationProperties.GetName(box));
                 return false;
             }
@@ -229,7 +229,11 @@ namespace GTLauncher.UI.Dialogs
         private void OnRestore(object sender, RoutedEventArgs e)
         {
             var backup = _host.FindLayoutBackup();
-            if (backup == null || _host.Launcher.IsEditing) return;
+            if (backup == null || _host.Launcher.IsEditing)
+            {
+                MessageDialog.Show(this, Text.Get(backup == null ? "NoBackup" : "FinishEditing"), Text.Get("Ok"));
+                return;
+            }
             var (document, time) = backup.Value;
             string message = Text.Get("RestoreConfirm", time.ToString("g"), document.Pages.Sum(p => p.Tiles.Count));
             if (MessageDialog.Show(this, message, Text.Get("RestoreLayout"), Text.Get("Cancel")) == 0) _host.SaveLayout(document);

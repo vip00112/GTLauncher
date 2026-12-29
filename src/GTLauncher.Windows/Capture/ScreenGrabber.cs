@@ -25,9 +25,10 @@ namespace GTLauncher.Windows.Capture
                 {
                     IntPtr target = g.GetHdc();
                     bool ok = Native.BitBlt(target, 0, 0, area.Width, area.Height, screen, area.X, area.Y, Native.SRCCOPY | Native.CAPTUREBLT);
+                    int error = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
                     g.ReleaseHdc(target);
                     // 잠금 화면이나 관리자 권한 확인 창에서는 캡처할 수 없다.
-                    if (!ok) throw new Win32Exception();
+                    if (!ok) throw new Win32Exception(error);
                 }
                 return bitmap;
             }

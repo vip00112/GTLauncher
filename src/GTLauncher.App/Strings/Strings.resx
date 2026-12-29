@@ -96,6 +96,13 @@ or drag a program or file here.</value></data>
   <data name="ImportMore" xml:space="preserve"><value>…and {0} more</value></data>
   <data name="ImportReport" xml:space="preserve"><value>Full list: {0}</value></data>
   <data name="ImportLayoutUnreadable" xml:space="preserve"><value>The old layout file could not be read.</value></data>
+  <data name="ImportLayoutMissing" xml:space="preserve"><value>No old layout file was found, so an empty layout was created.</value></data>
+  <data name="DataMoved" xml:space="preserve"><value>GTLauncher cannot write to its own folder, so your layout and settings were copied and will be kept in your user folder.
+
+From: {0}
+To: {1}</value></data>
+  <data name="SavedOverOther" xml:space="preserve"><value>Saved. The file had also been changed outside this program, for example by another PC. That version was kept here:
+{0}</value></data>
   <data name="ImportLayoutFromBackup" xml:space="preserve"><value>The old layout file was damaged, so its backup was used.</value></data>
   <data name="ImportGeneralUnreadable" xml:space="preserve"><value>General settings could not be read; defaults were used.</value></data>
   <data name="ImportCaptureUnreadable" xml:space="preserve"><value>Capture settings could not be read; defaults were used.</value></data>
@@ -121,6 +128,10 @@ or drag a program or file here.</value></data>
   <data name="SendToBack" xml:space="preserve"><value>Send to back</value></data>
   <data name="EditProperties" xml:space="preserve"><value>Edit properties</value></data>
   <data name="SaveLayout" xml:space="preserve"><value>Save</value></data>
+  <data name="TilesOutside" xml:space="preserve"><value>{0} tiles are outside the page and cannot be seen.</value></data>
+  <data name="BringInside" xml:space="preserve"><value>Bring back</value></data>
+  <data name="NoBackup" xml:space="preserve"><value>There is no earlier layout yet.</value></data>
+  <data name="FinishEditing" xml:space="preserve"><value>Finish editing the layout first.</value></data>
   <data name="SelectTileHint" xml:space="preserve"><value>Select a tile to edit it.
 
 • Drag to move, use the handles to resize
@@ -250,6 +261,8 @@ or drag a program or file here.</value></data>
 The clipboard was in use, so it was not copied.</value></data>
   <data name="CapturedFallback" xml:space="preserve"><value>The capture folder is not available. Saved here instead:
 {1}\{0}</value></data>
+  <data name="CopiedNotSaved" xml:space="preserve"><value>Copied to the clipboard, but the file could not be saved.
+{0}</value></data>
   <data name="CaptureFailed" xml:space="preserve"><value>The screen could not be captured.
 {0}</value></data>
   <data name="NoActiveWindow" xml:space="preserve"><value>There is no active window to capture.</value></data>

@@ -97,6 +97,13 @@
   <data name="ImportMore" xml:space="preserve"><value>…외 {0}개</value></data>
   <data name="ImportReport" xml:space="preserve"><value>전체 목록: {0}</value></data>
   <data name="ImportLayoutUnreadable" xml:space="preserve"><value>예전 레이아웃 파일을 읽지 못했습니다.</value></data>
+  <data name="ImportLayoutMissing" xml:space="preserve"><value>예전 레이아웃 파일을 찾지 못해 빈 레이아웃으로 시작합니다.</value></data>
+  <data name="DataMoved" xml:space="preserve"><value>GTLauncher 폴더에 쓸 수 없어 레이아웃과 설정을 사용자 폴더로 복사했습니다. 앞으로는 이곳에 저장합니다.
+
+이전 위치: {0}
+새 위치: {1}</value></data>
+  <data name="SavedOverOther" xml:space="preserve"><value>저장했습니다. 그 사이에 다른 PC 등에서 바뀐 파일이 있어 따로 보관했습니다.
+{0}</value></data>
   <data name="ImportLayoutFromBackup" xml:space="preserve"><value>예전 레이아웃 파일이 손상되어 백업에서 가져왔습니다.</value></data>
   <data name="ImportGeneralUnreadable" xml:space="preserve"><value>일반 설정을 읽지 못해 기본값을 사용합니다.</value></data>
   <data name="ImportCaptureUnreadable" xml:space="preserve"><value>캡처 설정을 읽지 못해 기본값을 사용합니다.</value></data>
@@ -122,6 +129,10 @@
   <data name="SendToBack" xml:space="preserve"><value>맨 뒤로</value></data>
   <data name="EditProperties" xml:space="preserve"><value>속성 편집</value></data>
   <data name="SaveLayout" xml:space="preserve"><value>저장</value></data>
+  <data name="TilesOutside" xml:space="preserve"><value>타일 {0}개가 페이지 밖에 있어 보이지 않습니다.</value></data>
+  <data name="BringInside" xml:space="preserve"><value>안으로 가져오기</value></data>
+  <data name="NoBackup" xml:space="preserve"><value>아직 이전 레이아웃이 없습니다.</value></data>
+  <data name="FinishEditing" xml:space="preserve"><value>먼저 레이아웃 편집을 끝내 주세요.</value></data>
   <data name="SelectTileHint" xml:space="preserve"><value>타일을 선택하면 속성을 편집할 수 있습니다.
 
 • 끌어서 이동, 모서리 손잡이로 크기 조절
@@ -251,6 +262,8 @@
 클립보드를 다른 프로그램이 쓰고 있어 복사하지는 못했습니다.</value></data>
   <data name="CapturedFallback" xml:space="preserve"><value>캡처 폴더를 쓸 수 없어 여기에 저장했습니다.
 {1}\{0}</value></data>
+  <data name="CopiedNotSaved" xml:space="preserve"><value>클립보드에 복사했지만 파일로 저장하지는 못했습니다.
+{0}</value></data>
   <data name="CaptureFailed" xml:space="preserve"><value>화면을 캡처하지 못했습니다.
 {0}</value></data>
   <data name="NoActiveWindow" xml:space="preserve"><value>캡처할 활성 창이 없습니다.</value></data>

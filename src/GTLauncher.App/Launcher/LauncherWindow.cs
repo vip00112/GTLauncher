@@ -53,6 +53,9 @@ namespace GTLauncher.UI.Launcher
             WindowStartupLocation = WindowStartupLocation.Manual;
             FontFamily = Theme.DefaultFont;
             AllowDrop = true;
+            // 타일에서는 한글을 조합하지 않는다. 검색 입력란에서만 켠다.
+            InputMethod.SetIsInputMethodEnabled(this, false);
+            InputMethod.SetIsInputMethodEnabled(_searchBox, true);
             SetResourceReference(BackgroundProperty, "Back");
             SetResourceReference(ForegroundProperty, "Text");
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
@@ -83,7 +86,7 @@ namespace GTLauncher.UI.Launcher
             // 모니터를 연결하거나 뺄 때는 변경 알림이 여러 번 오므로 마지막 알림을 기다린다.
             _screenChanged.Tick += (s, e) =>
             {
-                UpdatePlacement();
+                FollowScreen();
                 // 작업 표시줄이 늦게 자리를 잡는 경우를 위해 잠시 뒤에 다시 확인한다.
                 if (++_screenRetries >= 6) _screenChanged.Stop();
             };
@@ -136,7 +139,17 @@ namespace GTLauncher.UI.Launcher
         {
             base.OnDpiChanged(oldDpi, newDpi);
             // WPF가 제안 크기를 적용한 다음에 정확한 크기로 바로잡는다.
-            Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action) UpdatePlacement);
+            Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action) FollowScreen);
+        }
+
+        private void FollowScreen()
+        {
+            var before = WindowPlacement.GetRect(_handle);
+            UpdatePlacement();
+            if (!IsEditing || WindowPlacement.GetRect(_handle) == before) return;
+            // 편집 중에 런처가 다른 모니터로 옮겨지면 속성 창도 따라가게 한다.
+            _overlay.CancelDrag();
+            _inspector.Place(true);
         }
 
         public void ApplySettings()
@@ -243,10 +256,7 @@ namespace GTLauncher.UI.Launcher
                 if (!plan.IsUri)
                 {
                     entries.Add(new MenuEntry(Text.Get("OpenAsAdmin"), () => _host.Launch(tile, true)));
-                    if (Path.IsPathRooted(plan.FileName) && (File.Exists(plan.FileName) || Directory.Exists(plan.FileName)))
-                    {
-                        entries.Add(new MenuEntry(Text.Get("OpenLocation"), () => ShellService.ShowInFolder(plan.FileName)));
-                    }
+                    if (IsFullPath(plan.FileName)) entries.Add(new MenuEntry(Text.Get("OpenLocation"), () => ShowInFolder(plan.FileName)));
                 }
                 entries.Add(null);
             }
@@ -258,6 +268,19 @@ namespace GTLauncher.UI.Launcher
             entries.Add(new MenuEntry(Text.Get("EditTile"), () => BeginEdit(tile.Id)));
             entries.Add(new MenuEntry(Text.Get("DeleteTile"), () => DeleteTile(tile)));
             Menus.Open(view, entries);
+        }
+
+        private static bool IsFullPath(string path)
+        {
+            try { return Path.IsPathRooted(path); }
+            catch (ArgumentException) { return false; } // 경로에 쓸 수 없는 글자
+        }
+
+        private async void ShowInFolder(string path)
+        {
+            // 연결이 끊긴 네트워크 경로는 확인하는 데 오래 걸린다.
+            if (await System.Threading.Tasks.Task.Run(() => File.Exists(path) || Directory.Exists(path))) ShellService.ShowInFolder(path);
+            else MessageDialog.Show(this, Text.Get("LaunchNotFound", path), Text.Get("Ok"));
         }
 
         private void DeleteTile(Tile tile)
@@ -295,11 +318,22 @@ namespace GTLauncher.UI.Launcher
             else e.Handled = false;
         }
 
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
+        {
+            base.OnPreviewKeyDown(e);
+            bool isCharacter = (e.Key >= Key.A && e.Key <= Key.Z) || (e.Key >= Key.D0 && e.Key <= Key.D9);
+            if (IsEditing || !isCharacter || (Keyboard.Modifiers & ~ModifierKeys.Shift) != 0 || Keyboard.FocusedElement is TextBox) return;
+            // 글자를 누르면 바로 검색한다. 입력란으로 옮긴 뒤 같은 키를 다시 보내야 한글의 첫 글자도 조합된다.
+            e.Handled = true;
+            BeginSearch();
+            KeyInput.Send(KeyInterop.VirtualKeyFromKey(e.Key));
+        }
+
         protected override void OnTextInput(TextCompositionEventArgs e)
         {
             base.OnTextInput(e);
             if (e.Handled || IsEditing || string.IsNullOrWhiteSpace(e.Text) || char.IsControl(e.Text[0])) return;
-            // 타일 위에서 글자를 입력하면 바로 검색한다.
+            // 위에서 처리하지 않은 기호 등
             e.Handled = true;
             BeginSearch();
             _searchBox.Text = e.Text;
@@ -423,11 +457,16 @@ namespace GTLauncher.UI.Launcher
         /// <param name="tileId">바로 선택할 타일. 없으면 null</param>
         public void BeginEdit(Guid? tileId)
         {
+            // 검색으로 찾은 타일은 다른 페이지에 있을 수 있다.
+            var page = tileId == null ? null : Document.Pages.FirstOrDefault(p => p.Tiles.Any(t => t.Id == tileId));
+            if (page != null && _session != null) _session.ShowPage(page.Id);
+            else if (page != null) _pageId = page.Id;
             if (_session == null)
             {
                 EndSearch();
                 _session = new EditorSession(_host.Document, CurrentPage.Id);
                 _session.Changed += ShowDocument;
+                _session.SaveRequested += SaveEdit;
                 _overlay.Start(_session);
                 _overlay.Visibility = Visibility.Visible;
                 ShowDocument();

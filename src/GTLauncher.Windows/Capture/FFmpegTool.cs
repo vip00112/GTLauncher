@@ -99,6 +99,8 @@ namespace GTLauncher.Windows.Capture
                 },
                 EnableRaisingEvents = true
             };
+            // ffmpeg에는 배율 선언이 없어, 그대로 두면 배율이 높은 모니터의 아래쪽을 화면 밖으로 보고 녹화를 거부한다.
+            process.StartInfo.EnvironmentVariables["__COMPAT_LAYER"] = "HighDpiAware";
             return new FFmpegRun(process, KillOnExitJob);
         }
 

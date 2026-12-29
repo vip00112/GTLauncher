@@ -20,6 +20,7 @@ namespace GTLauncher.Windows.Capture
     {
         private readonly FFmpegTool _tool;
         private FFmpegRun _run;
+        private string _converting;
 
         public Recorder(FFmpegTool tool) => _tool = tool;
 
@@ -78,7 +79,14 @@ namespace GTLauncher.Windows.Capture
             if (run == null) return;
             if (State == RecorderState.Recording) Task.Run(run.StopAsync).Wait(3000);
             run.Kill();
+            if (_converting == null) return;
+            // 만들다 만 파일은 지우고 원본 녹화만 남긴다.
+            run.Exited.Wait(3000);
+            Delete(_converting);
+            Delete(PalettePath(_converting));
         }
+
+        private static string PalettePath(string file) => Path.ChangeExtension(file, "palette.png");
 
         private async Task<RecordResult> CompleteAsync(FFmpegRun run, string source, bool gif)
         {
@@ -91,6 +99,7 @@ namespace GTLauncher.Windows.Capture
 
                 SetState(RecorderState.Converting);
                 string output = Path.ChangeExtension(source, gif ? "gif" : "mp4");
+                _converting = output;
                 string error = gif ? await ConvertGifAsync(source, output) : await ConvertAsync(FFmpegCommands.RemuxToMp4(source, output));
                 if (error != null || !HasContent(output))
                 {
@@ -103,13 +112,14 @@ namespace GTLauncher.Windows.Capture
             }
             finally
             {
+                _converting = null;
                 run.Dispose();
             }
         }
 
         private async Task<string> ConvertGifAsync(string source, string output)
         {
-            string palette = Path.ChangeExtension(source, "palette.png");
+            string palette = PalettePath(source);
             try
             {
                 return await ConvertAsync(FFmpegCommands.CreatePalette(source, palette)) ?? await ConvertAsync(FFmpegCommands.ConvertToGif(source, palette, output));
@@ -126,7 +136,7 @@ namespace GTLauncher.Windows.Capture
             {
                 await run.Exited;
                 await run.WaitAsync(5000);
-                return run.ExitCode == 0 ? null : run.LastErrors;
+                return run.ExitCode == 0 && !FFmpegCommands.IsIncomplete(run.Output) ? null : run.LastErrors;
             }
         }
 

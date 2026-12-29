@@ -203,6 +203,54 @@ namespace GTLauncher.Tests
         }
 
         [Fact]
+        public void Starting_empty_keeps_the_newest_good_copy()
+        {
+            using var t = new TempFolder();
+            var store = Store(t);
+            store.Save(Sample(1));
+            store.Save(Sample(5));
+            store.Save(Sample(6));
+            t.Write("layout.json", "broken");
+            store.Load();
+            Assert.True(store.ReplaceUnreadable(LayoutDocument.CreateEmpty("x")).IsOk);
+            Assert.Equal(5, store.FindBackup().Value.Value.Home.Tiles.Count);
+        }
+
+        [Fact]
+        public void A_version_written_by_someone_else_is_kept()
+        {
+            using var t = new TempFolder();
+            var store = Store(t);
+            store.Save(Sample(1));
+            store.Save(Sample(2));
+            t.Write("layout.json", LayoutJson.Write(Sample(7)));
+
+            var saved = store.Save(Sample(3));
+            Assert.Equal(7, LayoutJson.Read(File.ReadAllText(saved.OtherVersion)).Value.Home.Tiles.Count);
+            Assert.Null(store.Save(Sample(4)).OtherVersion);
+            Assert.Equal(4, Store(t).Load().Value.Home.Tiles.Count);
+        }
+
+        [Fact]
+        public void Data_that_became_read_only_is_moved_once_and_stays_there()
+        {
+            using var t = new TempFolder();
+            Directory.CreateDirectory(t["app"]);
+            t.Write(@"app\Data\layout.json", "mine");
+            t.Write(@"app\Data\images\a.png", "image");
+            // 같은 이름의 폴더를 만들어 쓰기 시험이 실패하게 한다.
+            Directory.CreateDirectory(t[@"app\Data\.write-test"]);
+            var moved = DataFolder.Resolve(t["app"], t["appdata"]);
+            Assert.Equal(t[@"app\Data"], moved.MovedFrom);
+            Assert.Equal("mine", File.ReadAllText(moved.LayoutFile));
+            Assert.Equal("image", File.ReadAllText(Path.Combine(moved.Images, "a.png")));
+
+            Directory.Delete(t[@"app\Data\.write-test"]);
+            var next = DataFolder.Resolve(t["app"], t["appdata"]);
+            Assert.Equal((moved.Path, null), (next.Path, next.MovedFrom));
+        }
+
+        [Fact]
         public void Data_stays_beside_the_exe_and_copies_do_not_share_it()
         {
             using var t = new TempFolder();
