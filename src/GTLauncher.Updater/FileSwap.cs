@@ -19,8 +19,10 @@ namespace GTLauncher.Updater
         private readonly string _install, _staging, _backup;
         // 전에 없던 파일의 목록. 교체를 시작할 때 만들고 되돌린 뒤에 지운다.
         private readonly string _addedList;
-        // 내용이 바뀌는 파일의 새 해시. 멈춘 뒤에 사용자가 직접 다시 설치했는지 알아내는 데 쓴다.
+        // 내용이 바뀌는 파일의 새 해시와 예전 해시. 멈춘 뒤에 사용자가 직접 다시 설치했는지 알아내는 데 쓴다.
         private readonly string _hashList;
+        private const int HashLength = 64;
+        private static readonly string NoHash = new string('-', HashLength);
         // 교체가 끝났다는 표시
         private readonly string _completeMark;
         private readonly int _retryMilliseconds;
@@ -49,9 +51,9 @@ namespace GTLauncher.Updater
             // 교체 표시가 파일 내용보다 먼저 디스크에 남으면 전원이 꺼졌을 때 빈 파일이 남을 수 있다.
             foreach (var file in newFiles) Retry(() => FlushToDisk(Path.Combine(_staging, file)));
             WriteThrough(_hashList, newFiles
-                .Select(f => (File: f, Hash: Hash(Path.Combine(_staging, f))))
-                .Where(f => !File.Exists(Path.Combine(_install, f.File)) || Hash(Path.Combine(_install, f.File)) != f.Hash)
-                .Select(f => f.Hash + " " + f.File));
+                .Select(f => (File: f, New: Hash(Path.Combine(_staging, f)), Old: Hash(Path.Combine(_install, f))))
+                .Where(f => f.New != f.Old)
+                .Select(f => f.New + f.Old + f.File));
             try
             {
                 File.Delete(_completeMark);
@@ -78,12 +80,11 @@ namespace GTLauncher.Updater
         public bool IsReinstalled()
         {
             var added = new HashSet<string>(ReadLines(_addedList), StringComparer.OrdinalIgnoreCase);
-            return ReadLines(_hashList).Where(l => l.Length > 65).Any(line =>
+            return ReadLines(_hashList).Where(l => l.Length > 2 * HashLength).Any(line =>
             {
-                string file = line.Substring(65), path = Path.Combine(_install, file);
-                if (!File.Exists(path)) return false;
+                string file = line.Substring(2 * HashLength), hash = Hash(Path.Combine(_install, file));
                 bool isSwapped = added.Contains(file) || File.Exists(Path.Combine(_backup, file));
-                return (Hash(path) == line.Substring(0, 64)) != isSwapped;
+                return hash != NoHash && hash != line.Substring(isSwapped ? 0 : HashLength, HashLength);
             });
         }
 
@@ -155,6 +156,7 @@ namespace GTLauncher.Updater
 
         private static string Hash(string path)
         {
+            if (!File.Exists(path)) return NoHash;
             using (var sha = SHA256.Create())
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete)) return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
         }

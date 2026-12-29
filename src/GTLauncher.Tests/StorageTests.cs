@@ -262,6 +262,7 @@ namespace GTLauncher.Tests
             Directory.Delete(t[@"app\Data\.write-test"]);
             var next = DataFolder.Resolve(t["app"], t["appdata"]);
             Assert.Equal((moved.Path, null), (next.Path, next.MovedFrom));
+            Assert.Equal(t[@"app\Data"], next.Unused);
         }
 
         [Fact]

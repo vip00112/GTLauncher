@@ -73,18 +73,27 @@ namespace GTLauncher.Core.Layout
                 .SelectMany(d => Enumerable.Range(0, steps).Select(step => Shifted(d.Item1 * step * CanvasSize.Cell, d.Item2 * step * CanvasSize.Cell)))
                 .FirstOrDefault(b => !b.Any(used.Contains))
                 // 페이지를 꽉 채운 배치는 통째로 옮길 수 없으므로 타일마다 비켜 놓는다.
-                ?? Enumerable.Range(1, steps).Select(step => copied.Select(c => MoveApart(c.Bounds, step * CanvasSize.Cell, doc.Canvas)).ToArray())
-                    .FirstOrDefault(b => !b.Any(used.Contains))
-                ?? Shifted(0, 0);
+                ?? copied.Select(c => MoveApart(c.Bounds, used, steps, doc.Canvas)).ToArray();
 
             var added = copied.Select((c, i) => c with { Id = Guid.NewGuid(), Bounds = bounds[i] }).ToArray();
             newIds = added.Select(t => t.Id).ToArray();
             return doc.AddTiles(pageId, added);
         }
 
-        // 오른쪽이나 아래에 자리가 없으면 반대쪽으로 비킨다.
-        private static UnitRect MoveApart(UnitRect rect, int by, CanvasSize canvas) =>
-            MoveInside(rect.Offset(rect.Right + by <= canvas.BodyWidth ? by : -by, rect.Bottom + by <= canvas.BodyHeight ? by : -by), canvas);
+        // 똑같은 자리에 있는 타일이 없는 가장 가까운 자리. 페이지만큼 큰 타일은 비킬 곳이 없으므로 그대로 둔다.
+        private static UnitRect MoveApart(UnitRect rect, HashSet<UnitRect> used, int steps, CanvasSize canvas)
+        {
+            var directions = new[] { (1, 1), (-1, -1), (1, -1), (-1, 1), (1, 0), (-1, 0), (0, 1), (0, -1) };
+            foreach (int by in Enumerable.Range(1, steps).Select(s => s * CanvasSize.Cell))
+            {
+                foreach (var (x, y) in directions)
+                {
+                    var moved = MoveInside(rect.Offset(x * by, y * by), canvas);
+                    if (used.Add(moved)) return moved;
+                }
+            }
+            return MoveInside(rect, canvas);
+        }
 
         public static UnitRect MoveInside(UnitRect rect, CanvasSize canvas)
         {

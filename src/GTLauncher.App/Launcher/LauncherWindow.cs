@@ -330,13 +330,9 @@ namespace GTLauncher.UI.Launcher
             bool isLetter = e.Key >= Key.A && e.Key <= Key.Z;
             if (IsEditing || !isLetter || (Keyboard.Modifiers & ~ModifierKeys.Shift) != 0 || Keyboard.FocusedElement is TextBox) return;
             // 글자를 누르면 바로 검색한다. 한글처럼 조합하는 글자는 입력란으로 옮긴 뒤 같은 키를 다시 보내야 첫 글자도 조합된다.
-            // 다시 보낸 키는 이미 눌러 둔 키보다 늦게 도착하므로, 조합이 필요 없으면 OnTextInput에서 처리한다.
+            // 다시 보낸 키는 이미 눌러 둔 키보다 늦게 도착하므로, 조합이 필요 없으면 이 키가 그대로 입력란에 들어가게 둔다.
             BeginSearch();
-            if (!IsComposing())
-            {
-                EndSearch();
-                return;
-            }
+            if (!IsComposing()) return;
             e.Handled = true;
             KeyInput.Send(KeyInterop.VirtualKeyFromKey(e.Key));
         }
@@ -349,7 +345,7 @@ namespace GTLauncher.UI.Launcher
         {
             base.OnTextInput(e);
             if (e.Handled || IsEditing || string.IsNullOrWhiteSpace(e.Text) || char.IsControl(e.Text[0])) return;
-            // 조합하지 않는 글자, 숫자, 기호
+            // 숫자와 기호
             e.Handled = true;
             BeginSearch();
             _searchBox.Text = e.Text;
@@ -373,7 +369,15 @@ namespace GTLauncher.UI.Launcher
             _searchBox.Text = "";
             _searchBox.Visibility = Visibility.Collapsed;
             _title.Visibility = Visibility.Visible;
-            if (IsActive) _page.Tiles.FirstOrDefault(t => t.Focusable)?.Focus();
+            if (IsActive) FocusTile(null);
+        }
+
+        // 초점을 가진 요소가 사라지면 키보드가 아무 데도 전달되지 않는다. 누를 타일이 없는 페이지에서는 창이 초점을 받는다.
+        private void FocusTile(Guid? id)
+        {
+            var tile = _page.Tiles.FirstOrDefault(t => t.Focusable && t.Tile.Id == id) ?? _page.Tiles.FirstOrDefault(t => t.Focusable);
+            if (tile != null) tile.Focus();
+            else Focus();
         }
 
         protected override void OnDeactivated(EventArgs e)
@@ -533,12 +537,9 @@ namespace GTLauncher.UI.Launcher
             _inspector = null;
             _history.Clear();
             ShowDocument();
-            // 초점을 가진 편집 층이 사라지면 키보드가 아무 데도 전달되지 않으므로 타일로 돌려준다.
             if (!IsVisible) return;
             BringToFront();
-            var tile = _page.Tiles.FirstOrDefault(t => t.Focusable && t.Tile.Id == selected) ?? _page.Tiles.FirstOrDefault(t => t.Focusable);
-            if (tile != null) tile.Focus();
-            else Focus();
+            FocusTile(selected);
         }
 
         // 창은 활성화됐는데 초점을 받은 요소가 없으면 단축키가 동작하지 않는다.

@@ -9,11 +9,12 @@ namespace GTLauncher.Core.Storage
     /// </summary>
     public sealed class DataFolder
     {
-        private DataFolder(string path, bool isPortable, string movedFrom = null)
+        private DataFolder(string path, bool isPortable, string movedFrom = null, string unused = null)
         {
             Path = path;
             IsPortable = isPortable;
             MovedFrom = movedFrom;
+            Unused = unused;
         }
 
         public string Path { get; }
@@ -21,6 +22,9 @@ namespace GTLauncher.Core.Storage
 
         /// <summary>이번 실행에서 데이터를 복사해 온 원래 폴더. 없으면 null</summary>
         public string MovedFrom { get; }
+
+        /// <summary>예전에 옮긴 뒤로 쓰지 않는 실행 파일 옆 폴더. 없으면 null</summary>
+        public string Unused { get; }
 
         public string LayoutFile => System.IO.Path.Combine(Path, "layout.json");
         public string SettingsFile => System.IO.Path.Combine(Path, "settings.json");
@@ -38,8 +42,7 @@ namespace GTLauncher.Core.Storage
             // 관리자 권한으로 실행할 때만 쓸 수 있는 폴더라면 실행할 때마다 위치가 바뀔 수 있으므로, 한 번 옮긴 뒤에는 계속 그곳을 쓴다.
             if (HasLayout(user))
             {
-                if (HasLayout(portable)) Log.Info($"Using {user}. The older folder {portable} is not used any more.");
-                return new DataFolder(user, false);
+                return new DataFolder(user, false, null, HasLayout(portable) ? portable : null);
             }
             if (CanWrite(portable)) return new DataFolder(portable, true);
             if (!HasLayout(portable)) return new DataFolder(user, false);

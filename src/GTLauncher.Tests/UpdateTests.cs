@@ -142,6 +142,16 @@ namespace GTLauncher.Tests
         }
 
         [Fact]
+        public void A_newer_version_is_recognised_even_if_the_file_still_swapped_did_not_change_in_it()
+        {
+            using var t = Install();
+            StopHalfway(t);
+            // 되돌리지 못한 Core.dll은 새로 받은 버전에서도 내용이 같다.
+            t.Write(@"app\GTLauncher.exe", "newest");
+            Assert.True(new FileSwap(t["app"], t.Path, 0).IsReinstalled());
+        }
+
+        [Fact]
         public void A_partly_finished_rollback_is_not_mistaken_for_a_reinstall()
         {
             using var t = Install();

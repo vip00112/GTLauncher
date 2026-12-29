@@ -30,6 +30,12 @@ namespace GTLauncher.Updater
             string install = Path.GetFullPath(args[0]);
             string work = Path.Combine(install, ".update");
             if (!Directory.Exists(work)) return 0;
+            if (recover && !new FileSwap(install, work).IsInterrupted)
+            {
+                // 되돌릴 것이 없으면 관리자 권한도 묻지 않는다.
+                SetRunOnce(null);
+                return 0;
+            }
 
             FileStream workLock;
             try
@@ -45,6 +51,8 @@ namespace GTLauncher.Updater
             {
                 // 관리자 권한으로 업데이트하다 멈췄으면 되돌릴 때도 관리자 권한이 필요하다.
                 if (recover && !IsAdministrator() && Elevate($"\"{install}\" {pid} recover")) return 0;
+                // RunOnce 항목은 실행되면서 지워졌으므로 다음에 로그인할 때 다시 묻도록 등록한다.
+                if (recover) RegisterRecovery(install);
                 ShowNotRestored(e);
                 return 1;
             }
@@ -76,11 +84,6 @@ namespace GTLauncher.Updater
         private static int Recover(string install, string work, int pid)
         {
             var swap = new FileSwap(install, work);
-            if (!swap.IsInterrupted)
-            {
-                SetRunOnce(null);
-                return 0;
-            }
             WaitForExit(pid, 30000);
             string exe = Path.Combine(install, AppName + ".exe");
             try

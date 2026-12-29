@@ -213,6 +213,7 @@ namespace GTLauncher.UI.Editor
             var plan = TargetResolver.Resolve(open);
             bool isFile = !plan.IsUri && plan.FileName.Length >= 3 && plan.FileName[1] == ':';
             string target = isFile ? plan.FileName : null;
+            if (target == null) TargetWarning.Visibility = Visibility.Collapsed;
             if (target == _checkedTarget) return;
             _checkedTarget = target;
             // 확인하는 동안 앞의 결과가 남아 있지 않게 한다.

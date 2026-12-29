@@ -37,6 +37,7 @@ namespace GTLauncher.UI
         public AppHost()
         {
             Log.Start(_data.Logs);
+            if (_data.Unused != null) Log.Info($"Using {_data.Path}. The older folder {_data.Unused} is not used any more.");
             _layoutStore = new DocumentStore<LayoutDocument>(_data.LayoutFile, _data.Backups, LayoutJson.Read, LayoutJson.Write);
             _settingsStore = new DocumentStore<AppSettings>(_data.SettingsFile, _data.Backups, SettingsJson.Read, SettingsJson.Write);
             Images = new ImageStore(_data.Images);

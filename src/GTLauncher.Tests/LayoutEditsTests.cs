@@ -82,6 +82,28 @@ namespace GTLauncher.Tests
             Assert.Equal(0, LayoutEdits.CountOutside(doc));
         }
 
+        private static LayoutDocument PasteAll(Tile[] tiles, out System.Collections.Generic.IReadOnlyList<Guid> ids)
+        {
+            var doc = Doc(tiles);
+            return doc.Paste(doc.HomePageId, tiles, out ids);
+        }
+
+        [Fact]
+        public void Duplicating_works_with_a_background_tile_and_with_full_width_rows()
+        {
+            var canvas = Doc().Canvas;
+            var background = Make(0, 0) with { Bounds = new UnitRect(0, 0, canvas.BodyWidth, canvas.BodyHeight) };
+            var withBackground = new[] { background, Make(0, 0), Make(100, 60) };
+            var doc = PasteAll(withBackground, out _);
+            // 배경은 비킬 곳이 없어 겹치지만 나머지는 보여야 한다.
+            Assert.Equal(5, doc.Home.Tiles.Select(t => t.Bounds).Distinct().Count());
+
+            var rows = Enumerable.Range(0, canvas.BodyHeight / 20).Select(i => Make(0, 0) with { Bounds = new UnitRect(0, i * 20, canvas.BodyWidth, 20) }).ToArray();
+            doc = PasteAll(rows, out var ids);
+            var copies = doc.Home.Tiles.Where(t => ids.Contains(t.Id)).Select(t => t.Bounds).ToList();
+            Assert.Equal(copies.Count, copies.Distinct().Count());
+        }
+
         [Fact]
         public void Tiles_outside_the_page_can_be_brought_back()
         {
