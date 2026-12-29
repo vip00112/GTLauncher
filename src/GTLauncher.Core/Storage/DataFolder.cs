@@ -36,7 +36,11 @@ namespace GTLauncher.Core.Storage
             string user = System.IO.Path.Combine(appData, "GTLauncher" + suffix, InstallKey(exeFolder));
 
             // 관리자 권한으로 실행할 때만 쓸 수 있는 폴더라면 실행할 때마다 위치가 바뀔 수 있으므로, 한 번 옮긴 뒤에는 계속 그곳을 쓴다.
-            if (HasLayout(user)) return new DataFolder(user, false);
+            if (HasLayout(user))
+            {
+                if (HasLayout(portable)) Log.Info($"Using {user}. The older folder {portable} is not used any more.");
+                return new DataFolder(user, false);
+            }
             if (CanWrite(portable)) return new DataFolder(portable, true);
             if (!HasLayout(portable)) return new DataFolder(user, false);
             try
@@ -58,17 +62,27 @@ namespace GTLauncher.Core.Storage
         {
             // layout.json이 있으면 다 옮긴 것으로 보므로 마지막에 복사한다.
             var files = Directory.GetFiles(from, "*", SearchOption.AllDirectories);
-            Array.Sort(files, (a, b) => IsLayout(a).CompareTo(IsLayout(b)));
+            Array.Sort(files, (a, b) => CopyOrder(a).CompareTo(CopyOrder(b)));
             foreach (var file in files)
             {
                 string target = System.IO.Path.Combine(to, file.Substring(from.Length + 1));
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target));
-                File.Copy(file, target, true);
-                File.SetAttributes(target, FileAttributes.Normal);
+                // 복사하다 전원이 꺼져도 잘린 파일이 제 이름으로 남지 않게 한다.
+                string temp = target + ".tmp";
+                File.Copy(file, temp, true);
+                File.SetAttributes(temp, FileAttributes.Normal);
+                using (var stream = new FileStream(temp, FileMode.Open, FileAccess.ReadWrite)) stream.Flush(true);
+                File.Delete(target);
+                File.Move(temp, target);
             }
         }
 
-        private static bool IsLayout(string file) => System.IO.Path.GetFileName(file).StartsWith("layout.json", StringComparison.OrdinalIgnoreCase);
+        // 이전 사본(.prev)만 있어도 옮긴 것으로 보므로 layout.json보다 나중에 복사한다.
+        private static int CopyOrder(string file)
+        {
+            string name = System.IO.Path.GetFileName(file);
+            return name.Equals("layout.json", StringComparison.OrdinalIgnoreCase) ? 1 : name.Equals("layout.json.prev", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
+        }
 
         // 여러 폴더에 설치한 사본이 서로의 데이터를 열지 않도록 설치 위치별로 나눈다.
         private static string InstallKey(string exeFolder)

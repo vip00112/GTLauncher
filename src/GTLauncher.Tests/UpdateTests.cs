@@ -122,6 +122,58 @@ namespace GTLauncher.Tests
             Assert.False(swap.IsInterrupted);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Files_installed_by_the_user_after_a_failure_are_not_replaced_by_old_ones(bool sameVersion)
+        {
+            using var t = Install();
+            StopHalfway(t);
+            Assert.False(new FileSwap(t["app"], t.Path, 0).IsReinstalled());
+
+            // 되돌리기가 일부만 된 뒤 새로 내려받아 덮어쓴다.
+            string downloaded = sameVersion ? "new" : "newest";
+            foreach (var name in new[] { "GTLauncher.exe", "Core.dll" }) t.Write(@"app\" + name, downloaded);
+            var swap = new FileSwap(t["app"], t.Path, 0);
+            Assert.True(swap.IsReinstalled());
+            swap.Discard();
+            Assert.False(swap.IsInterrupted);
+            Assert.Equal(downloaded, File.ReadAllText(t[@"app\Core.dll"]));
+        }
+
+        [Fact]
+        public void A_partly_finished_rollback_is_not_mistaken_for_a_reinstall()
+        {
+            using var t = Install();
+            StopHalfway(t);
+            var next = new FileSwap(t["app"], t.Path, 0);
+            Assert.False(next.IsReinstalled());
+            next.Rollback();
+            AssertOldVersion(t);
+        }
+
+        [Fact]
+        public void A_damaged_list_does_not_stop_the_recovery()
+        {
+            using var t = Install();
+            t.Write("added.txt", "\0\0\0\0\r\n");
+            var swap = new FileSwap(t["app"], t.Path, 0);
+            swap.Rollback();
+            Assert.False(swap.IsInterrupted);
+            AssertOldVersion(t);
+        }
+
+        // 다 바꾼 뒤 되돌리다가 파일 하나가 잠겨 멈춘 상태
+        private static void StopHalfway(TempFolder t)
+        {
+            var swap = new FileSwap(t["app"], t.Path, 0);
+            swap.Apply();
+            using (new FileStream(t[@"app\Core.dll"], FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                Assert.Throws<RollbackException>(() => swap.Rollback());
+            }
+        }
+
         [Fact]
         public void A_rollback_that_fails_halfway_can_be_finished_later()
         {

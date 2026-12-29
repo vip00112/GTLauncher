@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Threading;
@@ -39,14 +40,7 @@ namespace GTLauncher.UI
         public static bool RecoverInterrupted()
         {
             if (!IsInterrupted) return false;
-            try
-            {
-                using (new FileStream(Path.Combine(WorkFolder, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-            {
-                return true; // 업데이터가 아직 교체하는 중
-            }
+            if (IsUpdaterRunning()) return true;
             try
             {
                 StartUpdater("recover");
@@ -59,6 +53,38 @@ namespace GTLauncher.UI
             }
         }
 
+        private static bool IsUpdaterRunning()
+        {
+            try
+            {
+                using (new FileStream(Path.Combine(WorkFolder, "lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose)) return false;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false; // 쓸 수 없는 폴더. 업데이터가 관리자 권한을 요청한다.
+            }
+            catch (IOException)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// 이미 실행 중인 것이 있어 창 없이 끝낼 때, 업데이터가 실행 실패로 보고 되돌리지 않게 한다.
+        /// 같은 폴더의 런처가 실행 중이면 업데이터가 그 런처를 지켜보므로 아무것도 하지 않는다.
+        /// </summary>
+        public static void MarkAlreadyRunning()
+        {
+            if (!File.Exists(Path.Combine(WorkFolder, "complete"))) return;
+            int self = Process.GetCurrentProcess().Id;
+            bool isSameFolder = Process.GetProcessesByName("GTLauncher").Any(p =>
+            {
+                try { return p.Id != self && string.Equals(p.MainModule.FileName, App.ExePath, StringComparison.OrdinalIgnoreCase); }
+                catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException) { return false; }
+            });
+            if (!isSameFolder) MarkHealthy();
+        }
+
         /// <summary>업데이터에게 새 버전이 정상적으로 시작됐다고 알린다. 다음 실행 때는 작업 폴더를 정리한다.</summary>
         public static void MarkHealthy()
         {
@@ -66,7 +92,10 @@ namespace GTLauncher.UI
             {
                 if (!Directory.Exists(WorkFolder) || IsInterrupted) return;
                 string marker = Path.Combine(WorkFolder, "healthy");
-                if (File.Exists(marker)) Directory.Delete(WorkFolder, true);
+                if (File.Exists(marker))
+                {
+                    if (!IsUpdaterRunning()) Directory.Delete(WorkFolder, true);
+                }
                 else File.WriteAllText(marker, Current.ToString());
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -131,8 +160,8 @@ namespace GTLauncher.UI
 
         private async Task InstallAsync(ReleaseInfo release)
         {
-            // 편집 중인 내용을 먼저 정리한다. 취소하면 업데이트도 하지 않는다.
-            if (!_host.PrepareExit()) return;
+            // 편집 중인 내용을 먼저 정리한다. 취소하면 업데이트도 하지 않는다. 나머지 창은 다 내려받은 다음에 닫는다.
+            if (!_host.Launcher.TryEndEdit()) return;
 
             string zip = Path.Combine(WorkFolder, "package.zip");
             try

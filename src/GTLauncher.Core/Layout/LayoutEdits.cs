@@ -71,12 +71,20 @@ namespace GTLauncher.Core.Layout
             int steps = Math.Max(doc.Canvas.Columns, doc.Canvas.Rows);
             var bounds = directions
                 .SelectMany(d => Enumerable.Range(0, steps).Select(step => Shifted(d.Item1 * step * CanvasSize.Cell, d.Item2 * step * CanvasSize.Cell)))
-                .FirstOrDefault(b => !b.Any(used.Contains)) ?? Shifted(0, 0);
+                .FirstOrDefault(b => !b.Any(used.Contains))
+                // 페이지를 꽉 채운 배치는 통째로 옮길 수 없으므로 타일마다 비켜 놓는다.
+                ?? Enumerable.Range(1, steps).Select(step => copied.Select(c => MoveApart(c.Bounds, step * CanvasSize.Cell, doc.Canvas)).ToArray())
+                    .FirstOrDefault(b => !b.Any(used.Contains))
+                ?? Shifted(0, 0);
 
             var added = copied.Select((c, i) => c with { Id = Guid.NewGuid(), Bounds = bounds[i] }).ToArray();
             newIds = added.Select(t => t.Id).ToArray();
             return doc.AddTiles(pageId, added);
         }
+
+        // 오른쪽이나 아래에 자리가 없으면 반대쪽으로 비킨다.
+        private static UnitRect MoveApart(UnitRect rect, int by, CanvasSize canvas) =>
+            MoveInside(rect.Offset(rect.Right + by <= canvas.BodyWidth ? by : -by, rect.Bottom + by <= canvas.BodyHeight ? by : -by), canvas);
 
         public static UnitRect MoveInside(UnitRect rect, CanvasSize canvas)
         {

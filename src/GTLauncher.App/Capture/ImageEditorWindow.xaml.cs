@@ -67,11 +67,22 @@ namespace GTLauncher.UI.Capture
             {
                 RememberPen();
                 if (Ink.Strokes.Count == _savedStrokes) return;
-                int answer = MessageDialog.Show(this, Text.Get("SaveChanges"), Text.Get("Save"), Text.Get("DontSave"), Text.Get("Cancel"));
-                e.Cancel = answer == 2 || (answer == 0 && !SaveTo(_file));
+                IsAsking = true;
+                try
+                {
+                    int answer = MessageDialog.Show(this, Text.Get("SaveChanges"), Text.Get("Save"), Text.Get("DontSave"), Text.Get("Cancel"));
+                    e.Cancel = answer == 2 || (answer == 0 && !SaveTo(_file));
+                }
+                finally
+                {
+                    IsAsking = false;
+                }
             };
             UpdateState();
         }
+
+        /// <summary>닫기 전에 저장할지 묻고 있는지</summary>
+        public bool IsAsking { get; private set; }
 
         private static BitmapSource Load(string file)
         {

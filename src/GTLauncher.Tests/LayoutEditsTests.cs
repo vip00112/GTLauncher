@@ -71,6 +71,18 @@ namespace GTLauncher.Tests
         }
 
         [Fact]
+        public void Duplicating_a_full_page_does_not_hide_the_copies()
+        {
+            var canvas = Doc().Canvas;
+            var tiles = new[] { Make(0, 0), Make(canvas.BodyWidth - 100, canvas.BodyHeight - 30), Make(100, 60) };
+            var doc = Doc(tiles);
+            for (int i = 0; i < 3; i++) doc = doc.Paste(doc.HomePageId, tiles, out _);
+
+            Assert.Equal(12, doc.Home.Tiles.Select(t => t.Bounds).Distinct().Count());
+            Assert.Equal(0, LayoutEdits.CountOutside(doc));
+        }
+
+        [Fact]
         public void Tiles_outside_the_page_can_be_brought_back()
         {
             var doc = Doc(Make(0, 0), Make(5000, 0), Make(5000, 0));

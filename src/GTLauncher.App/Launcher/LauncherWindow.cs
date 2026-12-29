@@ -53,6 +53,8 @@ namespace GTLauncher.UI.Launcher
             WindowStartupLocation = WindowStartupLocation.Manual;
             FontFamily = Theme.DefaultFont;
             AllowDrop = true;
+            Focusable = true;
+            FocusVisualStyle = null;
             // 타일에서는 한글을 조합하지 않는다. 이 설정은 상속되지 않으므로 초점을 받는 요소마다 끈다.
             PreviewGotKeyboardFocus += (s, e) =>
             {
@@ -195,7 +197,9 @@ namespace GTLauncher.UI.Launcher
             _search.Visibility = _menu.Visibility = IsEditing ? Visibility.Collapsed : Visibility.Visible;
             _hint.Visibility = page.Tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             _hint.Text = Text.Get(IsEditing ? "EmptyPageEditing" : "EmptyPage");
+            var before = WindowPlacement.GetRect(_handle);
             UpdatePlacement();
+            if (WindowPlacement.GetRect(_handle) != before) _inspector?.AvoidLauncher();
             _page.SetTiles(page.Tiles, IsEditing);
         }
 
@@ -323,19 +327,29 @@ namespace GTLauncher.UI.Launcher
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             base.OnPreviewKeyDown(e);
-            bool isCharacter = (e.Key >= Key.A && e.Key <= Key.Z) || (e.Key >= Key.D0 && e.Key <= Key.D9);
-            if (IsEditing || !isCharacter || (Keyboard.Modifiers & ~ModifierKeys.Shift) != 0 || Keyboard.FocusedElement is TextBox) return;
-            // 글자를 누르면 바로 검색한다. 입력란으로 옮긴 뒤 같은 키를 다시 보내야 한글의 첫 글자도 조합된다.
-            e.Handled = true;
+            bool isLetter = e.Key >= Key.A && e.Key <= Key.Z;
+            if (IsEditing || !isLetter || (Keyboard.Modifiers & ~ModifierKeys.Shift) != 0 || Keyboard.FocusedElement is TextBox) return;
+            // 글자를 누르면 바로 검색한다. 한글처럼 조합하는 글자는 입력란으로 옮긴 뒤 같은 키를 다시 보내야 첫 글자도 조합된다.
+            // 다시 보낸 키는 이미 눌러 둔 키보다 늦게 도착하므로, 조합이 필요 없으면 OnTextInput에서 처리한다.
             BeginSearch();
+            if (!IsComposing())
+            {
+                EndSearch();
+                return;
+            }
+            e.Handled = true;
             KeyInput.Send(KeyInterop.VirtualKeyFromKey(e.Key));
         }
+
+        // 입력기의 상태는 입력기가 켜진 입력란에 초점이 있을 때만 알 수 있다.
+        private static bool IsComposing() =>
+            InputMethod.Current.ImeState == InputMethodState.On && (InputMethod.Current.ImeConversionMode & ImeConversionModeValues.Native) != 0;
 
         protected override void OnTextInput(TextCompositionEventArgs e)
         {
             base.OnTextInput(e);
             if (e.Handled || IsEditing || string.IsNullOrWhiteSpace(e.Text) || char.IsControl(e.Text[0])) return;
-            // 위에서 처리하지 않은 기호 등
+            // 조합하지 않는 글자, 숫자, 기호
             e.Handled = true;
             BeginSearch();
             _searchBox.Text = e.Text;
@@ -510,6 +524,7 @@ namespace GTLauncher.UI.Launcher
 
         private void CloseEditor()
         {
+            var selected = _session.Primary?.Id;
             _session.Changed -= ShowDocument;
             _session = null;
             _overlay.Stop();
@@ -518,6 +533,22 @@ namespace GTLauncher.UI.Launcher
             _inspector = null;
             _history.Clear();
             ShowDocument();
+            // 초점을 가진 편집 층이 사라지면 키보드가 아무 데도 전달되지 않으므로 타일로 돌려준다.
+            if (!IsVisible) return;
+            BringToFront();
+            var tile = _page.Tiles.FirstOrDefault(t => t.Focusable && t.Tile.Id == selected) ?? _page.Tiles.FirstOrDefault(t => t.Focusable);
+            if (tile != null) tile.Focus();
+            else Focus();
+        }
+
+        // 창은 활성화됐는데 초점을 받은 요소가 없으면 단축키가 동작하지 않는다.
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, (Action) (() =>
+            {
+                if (IsActive && !(Keyboard.FocusedElement is UIElement focused && focused.IsVisible)) Focus();
+            }));
         }
 
         private static Button CreateHeaderButton(string glyph, Action click, HorizontalAlignment side, double offset)

@@ -40,8 +40,6 @@ namespace GTLauncher.UI
             }
             if (Profile == "" && CompatibilityFlag.Remove(ExePath))
             {
-                // 일부러 끝내는 것이므로 업데이터가 실행 실패로 보고 되돌리지 않게 한다.
-                UpdateController.MarkHealthy();
                 CompatibilityFlag.Restart(ExePath, "");
                 Shutdown();
                 return;
@@ -52,7 +50,7 @@ namespace GTLauncher.UI
             _instance = SingleInstance.TryStart(Profile, () => Dispatcher.BeginInvoke((Action) (() => _host?.ShowLauncher())), out bool noWindowShown);
             if (_instance == null)
             {
-                UpdateController.MarkHealthy();
+                UpdateController.MarkAlreadyRunning();
                 if (noWindowShown) MessageDialog.Show(null, Text.Get("AlreadyRunning"), Text.Get("Ok"));
                 Shutdown();
                 return;

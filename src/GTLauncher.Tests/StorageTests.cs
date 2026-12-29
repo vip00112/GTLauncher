@@ -232,6 +232,20 @@ namespace GTLauncher.Tests
         }
 
         [Fact]
+        public void A_layout_saved_by_a_newer_version_meanwhile_is_not_overwritten()
+        {
+            using var t = new TempFolder();
+            var store = Store(t);
+            store.Save(Sample(1));
+            string newer = LayoutJson.Write(Sample(7)).Replace("\"schemaVersion\": 1", "\"schemaVersion\": 99");
+            t.Write("layout.json", newer);
+
+            Assert.Equal(SaveState.Blocked, store.Save(Sample(2)).State);
+            Assert.Equal(SaveState.Blocked, store.Save(Sample(3)).State);
+            Assert.Equal(newer, File.ReadAllText(t["layout.json"]));
+        }
+
+        [Fact]
         public void Data_that_became_read_only_is_moved_once_and_stays_there()
         {
             using var t = new TempFolder();

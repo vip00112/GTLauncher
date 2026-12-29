@@ -32,7 +32,7 @@ namespace GTLauncher.UI
         private HotkeyService _hotkeys;
         private TrayIcon _tray;
         private SettingsWindow _settingsWindow;
-        private bool _isExiting;
+        private bool _isExiting, _isPreparingExit;
 
         public AppHost()
         {
@@ -435,16 +435,29 @@ namespace GTLauncher.UI
         /// <returns>사용자가 취소했으면 false</returns>
         public bool PrepareExit()
         {
+            // 저장할지 묻는 동안에도 알림 영역 메뉴는 열리므로 두 번 진행하지 않게 한다.
+            if (_isPreparingExit) return false;
+            _isPreparingExit = true;
+            try { return EndWork(); }
+            finally { _isPreparingExit = false; }
+        }
+
+        private bool EndWork()
+        {
             if (!Launcher.TryEndEdit()) return false;
+            // 여기서 취소하면 그림 편집 창이 그대로 남도록 먼저 묻는다.
+            if (Capture.IsRecording && MessageDialog.Show(OwnerOrNull, Text.Get("ExitWhileRecording"), Text.Get("Exit"), Text.Get("Cancel")) != 0) return false;
             foreach (var editor in Application.Current.Windows.OfType<ImageEditorWindow>().ToList())
             {
                 // 닫은 직후에는 IsLoaded가 아직 true라서 이벤트로 확인한다.
                 bool isClosed = false;
                 editor.Closed += (s, e) => isClosed = true;
+                // 이미 저장할지 묻고 있는 창은 다시 닫을 수 없다. 그 질문에 먼저 답하게 한다.
+                if (editor.IsAsking) return false;
                 editor.Close();
                 if (!isClosed) return false;
             }
-            return !Capture.IsRecording || MessageDialog.Show(OwnerOrNull, Text.Get("ExitWhileRecording"), Text.Get("Exit"), Text.Get("Cancel")) == 0;
+            return true;
         }
 
         /// <summary>Windows가 종료될 때 편집하던 내용을 잃지 않게 저장한다. 이전 상태는 백업에 남는다.</summary>

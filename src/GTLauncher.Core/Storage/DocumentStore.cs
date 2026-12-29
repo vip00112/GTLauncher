@@ -108,7 +108,14 @@ namespace GTLauncher.Core.Storage
                 if (_read(text).State != ParseState.Ok) throw new InvalidDataException("The document could not be read back");
 
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
-                string other = KeepOtherVersion();
+                string other = KeepOtherVersion(out bool isNewer);
+                if (isNewer)
+                {
+                    // 다른 PC의 새 버전이 저장한 파일이다. 처음 열 때와 마찬가지로 덮어쓰지 않는다.
+                    Log.Error("Written by a newer version: " + FilePath);
+                    IsBlocked = true;
+                    return new SaveResult(SaveState.Blocked);
+                }
                 BackupOncePerSession();
 
                 using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -216,11 +223,14 @@ namespace GTLauncher.Core.Storage
             return target;
         }
 
-        private string KeepOtherVersion()
+        private string KeepOtherVersion(out bool isNewer)
         {
-            if (_savedText == null || !File.Exists(FilePath)) return null;
+            isNewer = false;
+            if (_savedText == null) return null;
             string text = ReadWithRetry(FilePath);
-            return text == _savedText || _read(text).State != ParseState.Ok ? null : CopyToBackup(FilePath, "other");
+            if (string.IsNullOrWhiteSpace(text) || text == _savedText) return null;
+            isNewer = _read(text).State == ParseState.NewerSchema;
+            return isNewer ? null : CopyToBackup(FilePath, "other");
         }
 
         private static string ReadWithRetry(string path)

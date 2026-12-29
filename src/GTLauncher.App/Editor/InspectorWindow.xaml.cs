@@ -31,6 +31,7 @@ namespace GTLauncher.UI.Editor
         private readonly Dictionary<Guid, OpenTarget> _lastOpen = new Dictionary<Guid, OpenTarget>();
         private bool _isLoading, _isClosing, _isChecking;
         private string _checkedTarget;
+        private Guid? _checkedTile;
         private IntPtr _launcher;
 
         public InspectorWindow(AppHost host, EditorSession session, Action save, Action cancel)
@@ -86,6 +87,15 @@ namespace GTLauncher.UI.Editor
             ContentRendered += (s, e) => Place(true);
             // 내용에 따라 높이가 바뀌어도 화면 밖으로 나가지 않게 한다. 사용자가 옮긴 자리는 유지한다.
             SizeChanged += (s, e) => Dispatcher.BeginInvoke((Action) (() => Place(false)));
+        }
+
+        /// <summary>편집 중에 런처가 커지거나 옮겨져 속성 창에 가려지면 비켜 준다.</summary>
+        public void AvoidLauncher()
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return;
+            PixelRect a = WindowPlacement.GetRect(_launcher), b = WindowPlacement.GetRect(handle);
+            if (a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom) Place(true);
         }
 
         /// <param name="beside">런처를 가리지 않는 자리로 옮긴다. false이면 지금 자리에서 화면 안으로만 들여놓는다.</param>
@@ -145,6 +155,9 @@ namespace GTLauncher.UI.Editor
 
             var tiles = _session.SelectedTiles;
             var tile = _session.Primary;
+            // 타일을 다시 고르면 그 사이에 파일이 생겼을 수 있으므로 다시 확인한다.
+            if (tile?.Id != _checkedTile) _checkedTarget = null;
+            _checkedTile = tile?.Id;
             EmptyText.Visibility = tile == null ? Visibility.Visible : Visibility.Collapsed;
             Fields.Visibility = tile == null ? Visibility.Collapsed : Visibility.Visible;
             if (tile != null)
@@ -200,9 +213,10 @@ namespace GTLauncher.UI.Editor
             var plan = TargetResolver.Resolve(open);
             bool isFile = !plan.IsUri && plan.FileName.Length >= 3 && plan.FileName[1] == ':';
             string target = isFile ? plan.FileName : null;
-            if (target == null) TargetWarning.Visibility = Visibility.Collapsed;
             if (target == _checkedTarget) return;
             _checkedTarget = target;
+            // 확인하는 동안 앞의 결과가 남아 있지 않게 한다.
+            TargetWarning.Visibility = Visibility.Collapsed;
             if (_isChecking) return;
 
             _isChecking = true;

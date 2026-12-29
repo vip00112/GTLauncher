@@ -65,7 +65,7 @@
                   <Button DockPanel.Dock="Right" Style="{DynamicResource IconButton}" Content="&#xE8E5;" ToolTip="{ui:Tr BrowseFile}" AutomationProperties.Name="{ui:Tr BrowseFile}" Click="OnBrowseFile" />
                   <TextBox x:Name="TargetBox" AutomationProperties.Name="{ui:Tr TargetField}" />
                 </DockPanel>
-                <TextBlock x:Name="TargetWarning" Text="{ui:Tr TargetMissing}" Foreground="{DynamicResource Error}" FontSize="12" Margin="0,4,0,0" />
+                <TextBlock x:Name="TargetWarning" Visibility="Collapsed" Text="{ui:Tr TargetMissing}" Foreground="{DynamicResource Error}" FontSize="12" Margin="0,4,0,0" />
                 <Expander x:Name="AdvancedFields" Header="{ui:Tr Advanced}" Foreground="{DynamicResource Text}" Margin="0,8,0,0">
                   <StackPanel Margin="0,6,0,0">
                     <TextBlock Text="{ui:Tr ArgumentsField}" Margin="0,0,0,4" />
