@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Windows 기능(단축키, 실행, 캡처, 녹화). WinForms는 캡처용 화면 덮개와 녹화 테두리에만 쓴다. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>GTLauncher.Windows</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GTLauncher.Core\GTLauncher.Core.csproj" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Compile Include="..\GTLauncher.Core\Polyfill.cs" Link="Polyfill.cs" />
+  </ItemGroup>
+
+</Project>

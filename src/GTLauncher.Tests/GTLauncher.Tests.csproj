@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
     <IsPackable>false</IsPackable>
     <RootNamespace>GTLauncher.Tests</RootNamespace>
   </PropertyGroup>
@@ -14,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GTLauncher.Core\GTLauncher.Core.csproj" />
+    <ProjectReference Include="..\GTLauncher.App\GTLauncher.App.csproj" />
     <Compile Include="..\GTLauncher.Updater\FileSwap.cs" Link="FileSwap.cs" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />

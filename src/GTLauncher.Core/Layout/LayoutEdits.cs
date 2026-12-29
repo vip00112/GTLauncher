@@ -145,6 +145,7 @@ namespace GTLauncher.Core.Layout
         private const int Limit = 200;
         private readonly LinkedList<LayoutDocument> _undo = new LinkedList<LayoutDocument>();
         private readonly Stack<LayoutDocument> _redo = new Stack<LayoutDocument>();
+        private string _mergeKey;
 
         public UndoHistory(LayoutDocument current)
         {
@@ -160,9 +161,17 @@ namespace GTLauncher.Core.Layout
         public bool CanUndo => _undo.Count > 0;
         public bool CanRedo => _redo.Count > 0;
 
-        public bool Push(LayoutDocument next)
+        /// <param name="mergeKey">같은 값으로 이어진 변경(예: 한 입력란의 연속 입력)은 실행 취소 한 번으로 묶는다.</param>
+        public bool Push(LayoutDocument next, string mergeKey = null)
         {
             if (ReferenceEquals(next, Current)) return false;
+            bool merge = mergeKey != null && mergeKey == _mergeKey && CanUndo;
+            _mergeKey = mergeKey;
+            if (merge)
+            {
+                Current = next;
+                return true;
+            }
             _undo.AddLast(Current);
             if (_undo.Count > Limit) _undo.RemoveFirst();
             _redo.Clear();
@@ -173,6 +182,7 @@ namespace GTLauncher.Core.Layout
         public bool Undo()
         {
             if (!CanUndo) return false;
+            _mergeKey = null;
             _redo.Push(Current);
             Current = _undo.Last.Value;
             _undo.RemoveLast();
@@ -182,6 +192,7 @@ namespace GTLauncher.Core.Layout
         public bool Redo()
         {
             if (!CanRedo) return false;
+            _mergeKey = null;
             _undo.AddLast(Current);
             Current = _redo.Pop();
             return true;

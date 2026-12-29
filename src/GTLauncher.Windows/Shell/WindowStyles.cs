@@ -1,0 +1,29 @@
+using System;
+using System.Runtime.InteropServices;
+using GTLauncher.Windows.Interop;
+
+namespace GTLauncher.Windows.Shell
+{
+    public static class WindowStyles
+    {
+        [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+        [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr window, int index);
+        [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr window, int index, int value);
+
+        public static void SetDarkTitleBar(IntPtr window, bool dark)
+        {
+            const int useImmersiveDarkMode = 20;
+            int value = dark ? 1 : 0;
+            DwmSetWindowAttribute(window, useImmersiveDarkMode, ref value, sizeof(int));
+        }
+
+        /// <summary>Alt+Tab 목록에 나오지 않게 한다. noActivate이면 눌러도 지금 쓰는 창의 초점을 빼앗지 않는다.</summary>
+        public static void HideFromTaskSwitcher(IntPtr window, bool noActivate = false)
+        {
+            const int exStyle = -20;
+            SetWindowLong(window, exStyle, GetWindowLong(window, exStyle) | Native.WS_EX_TOOLWINDOW | (noActivate ? Native.WS_EX_NOACTIVATE : 0));
+        }
+
+        public static bool IsForeground(IntPtr window) => Native.GetForegroundWindow() == window;
+    }
+}

@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="DontSave" xml:space="preserve"><value>Don't save</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Later" xml:space="preserve"><value>Later</value></data>
+  <data name="Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Search" xml:space="preserve"><value>Search (Ctrl+F)</value></data>
+  <data name="Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="NoResults" xml:space="preserve"><value>No matching tiles</value></data>
+  <data name="EmptyPage" xml:space="preserve"><value>Drag a program, file, folder or link here to add it.
+Right-click for the menu.</value></data>
+  <data name="EmptyPageEditing" xml:space="preserve"><value>Double-click to add a tile,
+or drag a program or file here.</value></data>
+  <data name="HomePage" xml:space="preserve"><value>Main</value></data>
+  <data name="RecoveredPage" xml:space="preserve"><value>Recovered</value></data>
+  <data name="AlreadyRunning" xml:space="preserve"><value>GTLauncher is already running. Close it from its tray icon, then start this version again.</value></data>
+  <data name="UnexpectedError" xml:space="preserve"><value>Something went wrong. Details were written to the log.
+
+{0}</value></data>
+  <data name="ShowLauncher" xml:space="preserve"><value>Show launcher</value></data>
+  <data name="HideLauncher" xml:space="preserve"><value>Hide launcher</value></data>
+  <data name="EditLayout" xml:space="preserve"><value>Edit layout</value></data>
+  <data name="MenuCapture" xml:space="preserve"><value>Capture</value></data>
+  <data name="MenuRecord" xml:space="preserve"><value>Record</value></data>
+  <data name="MenuSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="MenuUpdate" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="MenuAbout" xml:space="preserve"><value>About &amp; donate</value></data>
+  <data name="OpenCaptureFolder" xml:space="preserve"><value>Open capture folder</value></data>
+  <data name="OpenRecordFolder" xml:space="preserve"><value>Open recording folder</value></data>
+  <data name="OpenAsAdmin" xml:space="preserve"><value>Run as administrator</value></data>
+  <data name="OpenLocation" xml:space="preserve"><value>Open file location</value></data>
+  <data name="EditTile" xml:space="preserve"><value>Edit tile</value></data>
+  <data name="DeleteTile" xml:space="preserve"><value>Delete tile</value></data>
+  <data name="DeleteTileConfirm" xml:space="preserve"><value>Delete the tile "{0}"? The program or file itself is not deleted.</value></data>
+  <data name="CommandToggleLauncher" xml:space="preserve"><value>Show or hide the launcher</value></data>
+  <data name="CommandCaptureFullScreen" xml:space="preserve"><value>Capture full screen</value></data>
+  <data name="CommandCaptureActiveWindow" xml:space="preserve"><value>Capture active window</value></data>
+  <data name="CommandCaptureRegion" xml:space="preserve"><value>Capture region</value></data>
+  <data name="CommandRecordGif" xml:space="preserve"><value>Record GIF</value></data>
+  <data name="CommandRecordVideo" xml:space="preserve"><value>Record video</value></data>
+  <data name="CommandRecordStart" xml:space="preserve"><value>Start recording</value></data>
+  <data name="CommandRecordStop" xml:space="preserve"><value>Stop recording</value></data>
+  <data name="LaunchNotFound" xml:space="preserve"><value>This file or folder no longer exists:
+{0}</value></data>
+  <data name="LaunchFailed" xml:space="preserve"><value>Could not open {0}
+
+{1}</value></data>
+  <data name="SaveFailed" xml:space="preserve"><value>Your changes were not saved. Folder:
+{0}
+
+{1}</value></data>
+  <data name="SaveBlocked" xml:space="preserve"><value>The existing file could not be read, so it was not overwritten. Restart GTLauncher and try again.</value></data>
+  <data name="SaveChanges" xml:space="preserve"><value>Save your changes?</value></data>
+  <data name="LayoutNewer" xml:space="preserve"><value>This layout was made by a newer version of GTLauncher, so this version will not change it. Please use the newer version.
+
+{0}</value></data>
+  <data name="LayoutLocked" xml:space="preserve"><value>The layout file cannot be opened right now. Another program may be using it.
+
+{0}</value></data>
+  <data name="LayoutDamaged" xml:space="preserve"><value>The layout file is damaged and there is no backup. If you start with an empty layout, the damaged file is kept next to it.
+
+{0}</value></data>
+  <data name="LayoutDamagedBackup" xml:space="preserve"><value>The layout file is damaged. A backup from {1} with {2} tiles is available. The damaged file is kept either way.
+
+{0}</value></data>
+  <data name="RestoreBackup" xml:space="preserve"><value>Restore backup</value></data>
+  <data name="StartEmpty" xml:space="preserve"><value>Start empty</value></data>
+  <data name="SettingsDamaged" xml:space="preserve"><value>The settings file was damaged, so the last good settings were used. The damaged file is kept next to it.
+
+{0}</value></data>
+  <data name="SettingsLocked" xml:space="preserve"><value>The settings file could not be read, so default settings are in use for now. The file was not changed.
+
+{0}</value></data>
+  <data name="HotkeysInUse" xml:space="preserve"><value>These hotkeys are used by another program:
+{0}</value></data>
+  <data name="ImportDone" xml:space="preserve"><value>Your existing layout was imported: {0} pages, {1} tiles. The old settings files were not changed.</value></data>
+  <data name="ImportFailed" xml:space="preserve"><value>The existing settings could not be imported. Nothing was changed.
+
+{0}</value></data>
+  <data name="ImportIssues" xml:space="preserve"><value>Please check these items:</value></data>
+  <data name="ImportMore" xml:space="preserve"><value>…and {0} more</value></data>
+  <data name="ImportReport" xml:space="preserve"><value>Full list: {0}</value></data>
+  <data name="ImportLayoutUnreadable" xml:space="preserve"><value>The old layout file could not be read.</value></data>
+  <data name="ImportLayoutFromBackup" xml:space="preserve"><value>The old layout file was damaged, so its backup was used.</value></data>
+  <data name="ImportGeneralUnreadable" xml:space="preserve"><value>General settings could not be read; defaults were used.</value></data>
+  <data name="ImportCaptureUnreadable" xml:space="preserve"><value>Capture settings could not be read; defaults were used.</value></data>
+  <data name="ImportTileUnreadable" xml:space="preserve"><value>A damaged tile was skipped: {0}</value></data>
+  <data name="ImportImageUnreadable" xml:space="preserve"><value>The image of "{0}" could not be read.</value></data>
+  <data name="ImportBrokenPageLink" xml:space="preserve"><value>The linked page does not exist: {0}</value></data>
+  <data name="ImportOrphanTiles" xml:space="preserve"><value>{0} tiles had no page and were moved to the "Recovered" page.</value></data>
+  <data name="ImportTileOutsidePage" xml:space="preserve"><value>"{0}" is outside the visible area. You can move it in the editor.</value></data>
+  <data name="ImportBackNoLongerExits" xml:space="preserve"><value>The back button on "{0}" now goes back instead of exiting.</value></data>
+  <data name="ImportSystem32Target" xml:space="preserve"><value>"{0}" opens a System32 program. It now runs as 64-bit.</value></data>
+  <data name="ImportHotkeyDropped" xml:space="preserve"><value>This hotkey could not be imported: {0}</value></data>
+  <data name="Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="UndoTip" xml:space="preserve"><value>Undo (Ctrl+Z)</value></data>
+  <data name="Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="RedoTip" xml:space="preserve"><value>Redo (Ctrl+Y)</value></data>
+  <data name="AddTile" xml:space="preserve"><value>Add tile</value></data>
+  <data name="NewTile" xml:space="preserve"><value>New tile</value></data>
+  <data name="Cut" xml:space="preserve"><value>Cut</value></data>
+  <data name="Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="BringToFront" xml:space="preserve"><value>Bring to front</value></data>
+  <data name="SendToBack" xml:space="preserve"><value>Send to back</value></data>
+  <data name="EditProperties" xml:space="preserve"><value>Edit properties</value></data>
+  <data name="SaveLayout" xml:space="preserve"><value>Save</value></data>
+  <data name="SelectTileHint" xml:space="preserve"><value>Select a tile to edit it.
+
+• Drag to move, use the handles to resize
+• Drag on an empty area to select several
+• Arrow keys move, Shift+arrow resizes
+• Hold Alt to ignore the grid</value></data>
+  <data name="TileSelected" xml:space="preserve"><value>Tile</value></data>
+  <data name="TilesSelected" xml:space="preserve"><value>{0} tiles selected</value></data>
+  <data name="PageLabel" xml:space="preserve"><value>Page</value></data>
+  <data name="PageMenu" xml:space="preserve"><value>Page menu</value></data>
+  <data name="AddPage" xml:space="preserve"><value>Add page…</value></data>
+  <data name="RenamePage" xml:space="preserve"><value>Rename page…</value></data>
+  <data name="HidePageTitle" xml:space="preserve"><value>Hide page title</value></data>
+  <data name="ShowPageTitle" xml:space="preserve"><value>Show page title</value></data>
+  <data name="DeletePage" xml:space="preserve"><value>Delete page</value></data>
+  <data name="DeletePageConfirm" xml:space="preserve"><value>Delete the page "{0}"? Its {1} tiles are deleted, and {2} tiles that open it will do nothing. You can undo this.</value></data>
+  <data name="NewPageName" xml:space="preserve"><value>Name of the new page</value></data>
+  <data name="RenamePageName" xml:space="preserve"><value>New name of the page</value></data>
+  <data name="SizeLabel" xml:space="preserve"><value>Size</value></data>
+  <data name="Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Rows" xml:space="preserve"><value>Rows</value></data>
+  <data name="SizeCells" xml:space="preserve"><value>cells</value></data>
+  <data name="SizeShrunk" xml:space="preserve"><value>cells (shrunk to fit this screen)</value></data>
+  <data name="LabelField" xml:space="preserve"><value>Label</value></data>
+  <data name="ActionField" xml:space="preserve"><value>When clicked</value></data>
+  <data name="ActionOpen" xml:space="preserve"><value>Open a program, file, folder or link</value></data>
+  <data name="ActionPage" xml:space="preserve"><value>Go to a page</value></data>
+  <data name="ActionNone" xml:space="preserve"><value>Do nothing</value></data>
+  <data name="TargetField" xml:space="preserve"><value>Path or address</value></data>
+  <data name="TargetMissing" xml:space="preserve"><value>This file or folder does not exist.</value></data>
+  <data name="BrowseFile" xml:space="preserve"><value>Choose a file</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>Choose a folder</value></data>
+  <data name="Advanced" xml:space="preserve"><value>More options</value></data>
+  <data name="ArgumentsField" xml:space="preserve"><value>Arguments</value></data>
+  <data name="FolderField" xml:space="preserve"><value>Working folder (empty: folder of the program)</value></data>
+  <data name="RunAsAdmin" xml:space="preserve"><value>Run as administrator</value></data>
+  <data name="ImageField" xml:space="preserve"><value>Image</value></data>
+  <data name="ChooseImage" xml:space="preserve"><value>Choose image…</value></data>
+  <data name="UseTargetIcon" xml:space="preserve"><value>Use program icon</value></data>
+  <data name="RemoveImage" xml:space="preserve"><value>Remove</value></data>
+  <data name="ImagePlacement" xml:space="preserve"><value>Image placement</value></data>
+  <data name="PlacementFill" xml:space="preserve"><value>Stretch to fill the tile</value></data>
+  <data name="PlacementFit" xml:space="preserve"><value>Fit, keep proportions</value></data>
+  <data name="PlacementIconTop" xml:space="preserve"><value>Icon above the label</value></data>
+  <data name="PlacementIconLeft" xml:space="preserve"><value>Icon left of the label</value></data>
+  <data name="ImageFiles" xml:space="preserve"><value>Images</value></data>
+  <data name="AllFiles" xml:space="preserve"><value>All files</value></data>
+  <data name="ImageInvalid" xml:space="preserve"><value>This image could not be read.</value></data>
+  <data name="ImageFailed" xml:space="preserve"><value>The image could not be opened.
+
+{0}</value></data>
+  <data name="IconFailed" xml:space="preserve"><value>No icon was found. Check the path first.</value></data>
+  <data name="TextField" xml:space="preserve"><value>Text</value></data>
+  <data name="FontField" xml:space="preserve"><value>Font</value></data>
+  <data name="FontSize" xml:space="preserve"><value>Text size</value></data>
+  <data name="DefaultFont" xml:space="preserve"><value>Default (Pretendard)</value></data>
+  <data name="MissingFont" xml:space="preserve"><value>{0} (not installed)</value></data>
+  <data name="Bold" xml:space="preserve"><value>Bold</value></data>
+  <data name="Italic" xml:space="preserve"><value>Italic</value></data>
+  <data name="Underline" xml:space="preserve"><value>Underline</value></data>
+  <data name="Strikethrough" xml:space="preserve"><value>Strikethrough</value></data>
+  <data name="TextColor" xml:space="preserve"><value>Color…</value></data>
+  <data name="AutoColor" xml:space="preserve"><value>Automatic color</value></data>
+  <data name="BoundsField" xml:space="preserve"><value>Position and size</value></data>
+  <data name="WidthField" xml:space="preserve"><value>Width</value></data>
+  <data name="HeightField" xml:space="preserve"><value>Height</value></data>
+  <data name="TopLeft" xml:space="preserve"><value>Top left</value></data>
+  <data name="TopCenter" xml:space="preserve"><value>Top center</value></data>
+  <data name="TopRight" xml:space="preserve"><value>Top right</value></data>
+  <data name="MiddleLeft" xml:space="preserve"><value>Middle left</value></data>
+  <data name="MiddleCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="MiddleRight" xml:space="preserve"><value>Middle right</value></data>
+  <data name="BottomLeft" xml:space="preserve"><value>Bottom left</value></data>
+  <data name="BottomCenter" xml:space="preserve"><value>Bottom center</value></data>
+  <data name="BottomRight" xml:space="preserve"><value>Bottom right</value></data>
+  <data name="TabGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="TabLauncher" xml:space="preserve"><value>Launcher</value></data>
+  <data name="TabCapture" xml:space="preserve"><value>Capture &amp; record</value></data>
+  <data name="TabHotkeys" xml:space="preserve"><value>Hotkeys</value></data>
+  <data name="RunOnStartup" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="AutoUpdate" xml:space="preserve"><value>Check for updates automatically</value></data>
+  <data name="ThemeLabel" xml:space="preserve"><value>Theme</value></data>
+  <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>Language</value></data>
+  <data name="LanguageAuto" xml:space="preserve"><value>Same as Windows</value></data>
+  <data name="DataLabel" xml:space="preserve"><value>Layout and settings files</value></data>
+  <data name="OpenDataFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="RestoreLayout" xml:space="preserve"><value>Restore previous layout</value></data>
+  <data name="RestoreConfirm" xml:space="preserve"><value>Go back to the layout from {0} ({1} tiles)? The current layout is kept as a backup.</value></data>
+  <data name="DockLabel" xml:space="preserve"><value>Position on the screen</value></data>
+  <data name="MonitorLabel" xml:space="preserve"><value>Monitor</value></data>
+  <data name="MonitorPrimary" xml:space="preserve"><value>Primary monitor</value></data>
+  <data name="MonitorItem" xml:space="preserve"><value>Monitor {0} ({1} × {2}, {3}%)</value></data>
+  <data name="MonitorMissing" xml:space="preserve"><value>Monitor {0} (not connected)</value></data>
+  <data name="MonitorHint" xml:space="preserve"><value>If this monitor is not connected, the launcher moves to the primary monitor until it is back.</value></data>
+  <data name="AdjustLabel" xml:space="preserve"><value>Size adjustment</value></data>
+  <data name="AdjustHint" xml:space="preserve"><value>0 follows the Windows scale. Each step makes a cell one pixel larger or smaller.</value></data>
+  <data name="AlwaysOnTop" xml:space="preserve"><value>Keep above other windows</value></data>
+  <data name="HideAfterLaunch" xml:space="preserve"><value>Hide the launcher after opening something</value></data>
+  <data name="FormatLabel" xml:space="preserve"><value>Image format</value></data>
+  <data name="DelayLabel" xml:space="preserve"><value>Delay before capture (seconds)</value></data>
+  <data name="FullScreenLabel" xml:space="preserve"><value>Full screen capture</value></data>
+  <data name="FullScreenMain" xml:space="preserve"><value>Primary monitor</value></data>
+  <data name="FullScreenActive" xml:space="preserve"><value>Monitor with the mouse pointer</value></data>
+  <data name="FullScreenAll" xml:space="preserve"><value>All monitors</value></data>
+  <data name="ImageFolderLabel" xml:space="preserve"><value>Capture folder</value></data>
+  <data name="RecordFolderLabel" xml:space="preserve"><value>Recording folder</value></data>
+  <data name="GifFpsLabel" xml:space="preserve"><value>GIF frames per second</value></data>
+  <data name="VideoFpsLabel" xml:space="preserve"><value>Video frames per second</value></data>
+  <data name="AudioLabel" xml:space="preserve"><value>Sound for video</value></data>
+  <data name="AudioNone" xml:space="preserve"><value>No sound</value></data>
+  <data name="AudioHint" xml:space="preserve"><value>Sound devices are listed after the recording tool (FFmpeg) has been downloaded.</value></data>
+  <data name="HotkeyHint" xml:space="preserve"><value>Click a box and press the keys. Backspace clears it. The start and stop keys only work while the recording window is open.</value></data>
+  <data name="HotkeyNone" xml:space="preserve"><value>None</value></data>
+  <data name="HotkeyNotAllowed" xml:space="preserve"><value>Use it together with Ctrl, Alt or Win.</value></data>
+  <data name="HotkeyDuplicate" xml:space="preserve"><value>Same as "{0}"</value></data>
+  <data name="HotkeyUsed" xml:space="preserve"><value>Used by another program</value></data>
+  <data name="HotkeyFixDuplicates" xml:space="preserve"><value>Two hotkeys are the same.</value></data>
+  <data name="HotkeysNotApplied" xml:space="preserve"><value>Saved, but some hotkeys are used by another program.</value></data>
+  <data name="FolderInvalid" xml:space="preserve"><value>{0}: enter a full folder path.</value></data>
+  <data name="StartupFailed" xml:space="preserve"><value>Could not change the Windows startup setting.</value></data>
+  <data name="RegionHint" xml:space="preserve"><value>Drag to select an area   ·   Esc to cancel</value></data>
+  <data name="Countdown" xml:space="preserve"><value>Capturing in {0}…</value></data>
+  <data name="Captured" xml:space="preserve"><value>Saved and copied: {0}</value></data>
+  <data name="CapturedNoClipboard" xml:space="preserve"><value>Saved: {0}
+The clipboard was in use, so it was not copied.</value></data>
+  <data name="CapturedFallback" xml:space="preserve"><value>The capture folder is not available. Saved here instead:
+{1}\{0}</value></data>
+  <data name="CaptureFailed" xml:space="preserve"><value>The screen could not be captured.
+{0}</value></data>
+  <data name="NoActiveWindow" xml:space="preserve"><value>There is no active window to capture.</value></data>
+  <data name="FolderFailed" xml:space="preserve"><value>This folder could not be opened:
+{0}</value></data>
+  <data name="RecordStartButton" xml:space="preserve"><value>Start</value></data>
+  <data name="RecordStopButton" xml:space="preserve"><value>Stop</value></data>
+  <data name="RecordTooSmall" xml:space="preserve"><value>The area is too small</value></data>
+  <data name="RecordStarting" xml:space="preserve"><value>Starting…</value></data>
+  <data name="RecordedNoSound" xml:space="preserve"><value>Recording saved without sound: {0}
+The sound device did not respond.</value></data>
+  <data name="Converting" xml:space="preserve"><value>Converting…</value></data>
+  <data name="Recorded" xml:space="preserve"><value>Recording saved: {0}</value></data>
+  <data name="RecordedPartly" xml:space="preserve"><value>Recording saved with a problem: {0}
+{1}</value></data>
+  <data name="RecordFailed" xml:space="preserve"><value>The recording failed.
+{0}</value></data>
+  <data name="ExitWhileRecording" xml:space="preserve"><value>A recording is still in progress. If you exit now, it is stopped and kept as an MKV file.</value></data>
+  <data name="FFmpegNeeded" xml:space="preserve"><value>Recording needs FFmpeg, which is not installed yet. Download it from the GTLauncher GitHub page?</value></data>
+  <data name="FFmpegDownloading" xml:space="preserve"><value>Downloading FFmpeg…</value></data>
+  <data name="FFmpegFailed" xml:space="preserve"><value>FFmpeg could not be installed.
+
+{0}</value></data>
+  <data name="EditImage" xml:space="preserve"><value>Edit image</value></data>
+  <data name="Pen" xml:space="preserve"><value>Pen</value></data>
+  <data name="Highlighter" xml:space="preserve"><value>Highlighter</value></data>
+  <data name="PenColor" xml:space="preserve"><value>Color</value></data>
+  <data name="PenSize" xml:space="preserve"><value>Thickness</value></data>
+  <data name="SaveAs" xml:space="preserve"><value>Save as…</value></data>
+  <data name="EditorStatus" xml:space="preserve"><value>{0}   ·   {1} × {2}   ·   {3}%   ·   Shift: straight line, Ctrl+wheel: zoom</value></data>
+  <data name="SavedTo" xml:space="preserve"><value>Saved: {0}</value></data>
+  <data name="ImageSaveFailed" xml:space="preserve"><value>The image could not be saved.
+
+{0}</value></data>
+  <data name="Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="ClipboardBusy" xml:space="preserve"><value>The clipboard is used by another program.</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Version {0} is available. You are using {1}.
+
+Your layout and settings are kept.</value></data>
+  <data name="UpdateNow" xml:space="preserve"><value>Update now</value></data>
+  <data name="UpdateLatest" xml:space="preserve"><value>You are using the latest version ({0}).</value></data>
+  <data name="UpdateUnknown" xml:space="preserve"><value>No usable release was found. You are using {0}.</value></data>
+  <data name="UpdateOffline" xml:space="preserve"><value>Could not reach GitHub. Check your internet connection and try again.</value></data>
+  <data name="UpdateDownloading" xml:space="preserve"><value>Downloading version {0}…</value></data>
+  <data name="UpdateFailed" xml:space="preserve"><value>The update was not installed. Your current version still works.
+
+{0}</value></data>
+  <data name="UpdateNoAccess" xml:space="preserve"><value>GTLauncher cannot write to its folder: {0}</value></data>
+  <data name="UpdateNoChecksum" xml:space="preserve"><value>The checksum of the package is missing.</value></data>
+  <data name="UpdateBadChecksum" xml:space="preserve"><value>The downloaded file does not match its checksum.</value></data>
+  <data name="Donate" xml:space="preserve"><value>Donate</value></data>
+  <data name="Licenses" xml:space="preserve"><value>Licenses</value></data>
+  <data name="LicenseNote" xml:space="preserve"><value>Licenses of the included fonts and libraries are in the Licenses folder.</value></data>
+</root>
