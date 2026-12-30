@@ -250,7 +250,16 @@ namespace GTControl
                 var items = page.PageItems;
                 foreach (var item in items)
                 {
-                   pageItems.Add(item.Copy());
+                    var copy = item.Copy();
+                    if (copy == null)
+                    {
+                        // 일부만 저장되면 아이템이 사라지므로 저장을 중단하고 편집 상태를 유지한다.
+                        pageItems.ForEach(o => o.Dispose());
+                        pages.ForEach(o => o.Dispose());
+                        MessageBoxUtil.Error(string.Format(Resource.GetString(Key.LayoutItemSaveErrorMsg), item.TextContent));
+                        return;
+                    }
+                    pageItems.Add(copy);
                 }
             }
 
@@ -519,7 +528,9 @@ namespace GTControl
             {
                 item.PageName = pageName;
                 item.OnMouseDownEventForEdit += pageItem_MouseDown;
-                item.BringToFront();
+
+                // 컨트롤만 앞으로 가져오면 저장에 쓰이는 Items 순서가 화면과 반대가 된다.
+                targetPage.PageBody.BringToFront(item);
             }
             return item;
         }

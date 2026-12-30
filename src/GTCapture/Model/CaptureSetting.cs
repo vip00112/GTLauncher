@@ -127,10 +127,10 @@ namespace GTCapture
             try
             {
                 string path = Path.Combine(Application.StartupPath, SaveFileName);
-                if (!File.Exists(path)) return;
+                bool failed;
+                var properties = JsonUtil.LoadFromFile(path, out failed);
+                if (properties == null) return;
 
-                string json = File.ReadAllText(path);
-                var properties = JsonUtil.FromJson(json);
                 Timer = (int) JsonUtil.GetValue<long>(properties, "Timer");
                 FullScreenMode = JsonUtil.GetValue<FullScreenMode>(properties, "FullScreenMode");
                 SaveImageFormat = JsonUtil.GetValue<string>(properties, "SaveImageFormat");

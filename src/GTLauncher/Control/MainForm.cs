@@ -64,6 +64,15 @@ namespace GTLauncher
 
         private async void MainForm_Shown(object sender, EventArgs e)
         {
+            if (LayoutSetting.IsLoadFailed)
+            {
+                MessageBoxUtil.Error(string.Format(Resource.GetString(Key.LayoutLoadErrorMsg), Application.StartupPath));
+            }
+            else if (LayoutSetting.UnreadableCount > 0)
+            {
+                MessageBoxUtil.Error(string.Format(Resource.GetString(Key.LayoutPartialLoadMsg), LayoutSetting.UnreadableCount));
+            }
+
             if (GeneralSetting.AutoUpdate)
             {
                 var needUpdate = await GeneralSetting.CheckVersionAndUpdate();

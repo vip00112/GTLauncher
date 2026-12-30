@@ -61,14 +61,14 @@ namespace GTLauncher
             try
             {
                 string path = Path.Combine(Application.StartupPath, SaveFileName);
-                if (!File.Exists(path))
+                bool failed;
+                var properties = JsonUtil.LoadFromFile(path, out failed);
+                if (properties == null)
                 {
+                    // 읽지 못한 경우에도 기본값을 사용해 자동 업데이트가 꺼지지 않게 한다.
                     SetDefault();
                     return;
                 }
-
-                string json = File.ReadAllText(path);
-                Dictionary<string, object> properties = JsonUtil.FromJson(json);
 
                 RunOnStartup = JsonUtil.GetValue<bool>(properties, "RunOnStartup");
                 AutoUpdate = JsonUtil.GetValue<bool>(properties, "AutoUpdate");

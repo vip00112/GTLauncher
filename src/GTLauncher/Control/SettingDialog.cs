@@ -19,6 +19,7 @@ namespace GTLauncher
         private bool _isLoaded;
         private bool _isChkecedFFmpeg;
         private List<TextBox> _textBoxs;
+        private bool _isThemeChanged;
 
         #region Constructor
         internal SettingDialog()
@@ -78,7 +79,13 @@ namespace GTLauncher
         {
             GeneralSetting.Save();
             CaptureSetting.Save();
-            LayoutSetting.Save();
+
+            // 바뀐 것이 없으면 레이아웃 파일을 다시 쓰지 않는다.
+            if (!_isThemeChanged && !IsSavedLayout) return;
+            if (!LayoutSetting.Save(IsSavedLayout))
+            {
+                MessageBoxUtil.Error(string.Format(Resource.GetString(Key.SettingSaveErrorMsg), Application.StartupPath));
+            }
         }
 
         private void listView_SelectedIndexChanged(object sender, EventArgs e)
@@ -141,6 +148,7 @@ namespace GTLauncher
         {
             if (!_isLoaded) return;
             LayoutSetting.Theme = (Theme) comboBox_theme.SelectedItem;
+            _isThemeChanged = true;
         }
 
         private void button_layout_Click(object sender, EventArgs e)

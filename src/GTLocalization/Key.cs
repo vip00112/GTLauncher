@@ -23,6 +23,11 @@ namespace GTLocalization
 
         public const string LayoutSaveConfirmMsg = "LayoutSaveConfirmMsg";
 
+        public const string LayoutLoadErrorMsg = "LayoutLoadErrorMsg";
+        public const string LayoutPartialLoadMsg = "LayoutPartialLoadMsg";
+        public const string LayoutItemSaveErrorMsg = "LayoutItemSaveErrorMsg";
+        public const string SettingSaveErrorMsg = "SettingSaveErrorMsg";
+
         public const string CloseConfirmMsg = "CloseConfirmMsg";
 
         public const string BitcoinAddressCopiedMsg = "BitcoinAddressCopiedMsg";
