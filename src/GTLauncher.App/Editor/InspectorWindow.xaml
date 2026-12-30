@@ -4,12 +4,12 @@
         xmlns:d="clr-namespace:GTLauncher.UI.Dialogs"
         xmlns:c="clr-namespace:GTLauncher.UI.Controls"
         xmlns:ui="clr-namespace:GTLauncher.UI"
-        Title="{ui:Tr EditLayout}" Width="372" SizeToContent="Height" MaxHeight="720" WindowStartupLocation="Manual">
+        Title="{ui:Tr EditLayout}" Width="400" SizeToContent="Height" MaxHeight="840" WindowStartupLocation="Manual">
   <DockPanel>
     <!-- 도구 모음 -->
     <StackPanel DockPanel.Dock="Top" Margin="16,12,16,0">
       <DockPanel>
-        <Button x:Name="UndoButton" Style="{DynamicResource IconButton}" Content="&#xE7A7;" ToolTip="{ui:Tr UndoTip}" AutomationProperties.Name="{ui:Tr Undo}" Click="OnUndo" />
+        <Button x:Name="UndoButton" Margin="-8,0,0,0" Style="{DynamicResource IconButton}" Content="&#xE7A7;" ToolTip="{ui:Tr UndoTip}" AutomationProperties.Name="{ui:Tr Undo}" Click="OnUndo" />
         <Button x:Name="RedoButton" Style="{DynamicResource IconButton}" Content="&#xE7A6;" ToolTip="{ui:Tr RedoTip}" AutomationProperties.Name="{ui:Tr Redo}" Click="OnRedo" />
         <Button x:Name="AddButton" DockPanel.Dock="Right" Content="{ui:Tr AddTile}" Click="OnAddTile" />
         <TextBlock />
@@ -115,10 +115,10 @@
 
             <TextBlock Text="{ui:Tr BoundsField}" Style="{DynamicResource Heading}" />
             <UniformGrid x:Name="BoundsFields" Rows="1">
-              <StackPanel Margin="0,0,6,0"><TextBlock Text="X" /><c:NumberBox x:Name="XBox" Minimum="-10000" Maximum="10000" Step="1" AutomationProperties.Name="X" /></StackPanel>
-              <StackPanel Margin="0,0,6,0"><TextBlock Text="Y" /><c:NumberBox x:Name="YBox" Minimum="-10000" Maximum="10000" Step="1" AutomationProperties.Name="Y" /></StackPanel>
-              <StackPanel Margin="0,0,6,0"><TextBlock Text="{ui:Tr WidthField}" /><c:NumberBox x:Name="WidthBox" Minimum="1" Maximum="10000" Step="1" AutomationProperties.Name="{ui:Tr WidthField}" /></StackPanel>
-              <StackPanel><TextBlock Text="{ui:Tr HeightField}" /><c:NumberBox x:Name="HeightBox" Minimum="1" Maximum="10000" Step="1" AutomationProperties.Name="{ui:Tr HeightField}" /></StackPanel>
+              <StackPanel Margin="0,0,6,0"><TextBlock Text="X" Margin="0,0,0,4" /><c:NumberBox x:Name="XBox" Minimum="-10000" Maximum="10000" Step="1" AutomationProperties.Name="X" /></StackPanel>
+              <StackPanel Margin="0,0,6,0"><TextBlock Text="Y" Margin="0,0,0,4" /><c:NumberBox x:Name="YBox" Minimum="-10000" Maximum="10000" Step="1" AutomationProperties.Name="Y" /></StackPanel>
+              <StackPanel Margin="0,0,6,0"><TextBlock Text="{ui:Tr WidthField}" Margin="0,0,0,4" /><c:NumberBox x:Name="WidthBox" Minimum="1" Maximum="10000" Step="1" AutomationProperties.Name="{ui:Tr WidthField}" /></StackPanel>
+              <StackPanel><TextBlock Text="{ui:Tr HeightField}" Margin="0,0,0,4" /><c:NumberBox x:Name="HeightBox" Minimum="1" Maximum="10000" Step="1" AutomationProperties.Name="{ui:Tr HeightField}" /></StackPanel>
             </UniformGrid>
           </StackPanel>
         </Grid>

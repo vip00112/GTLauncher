@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using GTLauncher.Core.Launch;
 using GTLauncher.Core.Layout;
@@ -21,16 +22,19 @@ namespace GTLauncher.UI.Launcher
     /// <summary>항상 떠 있는 런처 창. 편집도 이 창 위에서 하므로 편집할 때 보이는 모습이 곧 실행 화면이다.</summary>
     public sealed class LauncherWindow : Window
     {
+        private const string SearchGlyph = "\uE721", CloseGlyph = "\uE711";
+
         private readonly AppHost _host;
         private readonly PageView _page;
         private readonly EditOverlay _overlay;
         private readonly Grid _chrome = new Grid { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-        private readonly Grid _header = new Grid { Height = CanvasSize.HeaderRows * CanvasSize.Cell, VerticalAlignment = VerticalAlignment.Top };
-        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 12, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(62, 0, 62, 0) };
-        private readonly TextBlock _hint = new TextBlock { TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 40, 20, 10), FontSize = 12, IsHitTestVisible = false };
+        private readonly Grid _header = new Grid { Height = (CanvasSize.HeaderRows + CanvasSize.PaddingCells) * CanvasSize.Cell, VerticalAlignment = VerticalAlignment.Top };
+        private readonly Border _frame = new Border { IsHitTestVisible = false };
+        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 13, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(76, 0, 76, 0) };
+        private readonly TextBlock _hint = new TextBlock { TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24, 40, 24, 10), FontSize = 12, IsHitTestVisible = false };
         private readonly Button _back, _search, _menu;
-        private readonly TextBox _searchBox = new TextBox { MinHeight = 0, Height = 24, FontSize = 12, Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(32, 0, 62, 0), Visibility = Visibility.Collapsed };
-        private readonly ListBox _results = new ListBox { Margin = new Thickness(0, 30, 0, 0), Visibility = Visibility.Collapsed, BorderThickness = new Thickness(0), FontSize = 12 };
+        private readonly TextBox _searchBox = new TextBox { MinHeight = 0, Height = 28, FontSize = 12, Padding = new Thickness(6, 0, 6, 0), Visibility = Visibility.Collapsed };
+        private readonly ListBox _results = new ListBox { Margin = new Thickness(10, 40, 10, 10), Padding = new Thickness(3), Visibility = Visibility.Collapsed, FontSize = 12, Focusable = false };
         private readonly Stack<Guid> _history = new Stack<Guid>();
         private readonly DispatcherTimer _screenChanged = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         private Guid _pageId;
@@ -46,8 +50,9 @@ namespace GTLauncher.UI.Launcher
 
             Title = "GTLauncher";
             WindowStyle = WindowStyle.None;
-            ResizeMode = ResizeMode.NoResize;
-            ShowInTaskbar = false;
+            // 작업 표시줄 단추로 최소화하고 되돌릴 수 있게 한다.
+            ResizeMode = ResizeMode.CanMinimize;
+            Icon = BitmapFrame.Create(new Uri("pack://application:,,,/GTLauncher;component/icon.ico"));
             ShowActivated = false;
             UseLayoutRounding = false;
             WindowStartupLocation = WindowStartupLocation.Manual;
@@ -67,25 +72,34 @@ namespace GTLauncher.UI.Launcher
             TextOptions.SetTextRenderingMode(this, TextRenderingMode.Grayscale);
 
             _page = new PageView(host.Pictures);
-            _page.TileInvoked += v => Open(v.Tile);
+            _page.TileInvoked += v => { EndSearch(); Open(v.Tile); };
             _page.TileMenuRequested += ShowTileMenu;
             _overlay = new EditOverlay(host, _page) { Visibility = Visibility.Collapsed };
 
-            _back = CreateHeaderButton("\uE72B", GoBack, HorizontalAlignment.Left, 0);
-            _search = CreateHeaderButton("\uE721", BeginSearch, HorizontalAlignment.Right, 30);
-            _menu = CreateHeaderButton("\uE700", () => Menus.Open(_menu, _host.BuildMenu(), true), HorizontalAlignment.Right, 0);
-            _header.SetResourceReference(Panel.BackgroundProperty, "Back");
+            _back = CreateHeaderButton("\uE72B", GoBack, HorizontalAlignment.Left, 6);
+            _search = CreateHeaderButton(SearchGlyph, () => { if (IsSearching) EndSearch(); else BeginSearch(); }, HorizontalAlignment.Right, 38);
+            _menu = CreateHeaderButton("\uE700", OpenMenu, HorizontalAlignment.Right, 6);
             foreach (UIElement e in new UIElement[] { _title, _searchBox, _back, _search, _menu }) _header.Children.Add(e);
             _hint.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
             _chrome.Children.Add(_hint);
             _chrome.Children.Add(_header);
             _chrome.Children.Add(_results);
-            Content = new Grid { Children = { _page, _overlay, _chrome } };
+            Content = new Grid { Children = { _page, _overlay, _chrome, _frame } };
+            _frame.SetResourceReference(Border.BorderBrushProperty, "Line");
+            Theme.Changed += UpdateFrame;
 
             _searchBox.TextChanged += (s, e) => UpdateResults();
             _searchBox.PreviewKeyDown += OnSearchKey;
-            _results.PreviewMouseLeftButtonUp += (s, e) => { if (ItemsControl.ContainerFromElement(_results, (DependencyObject) e.OriginalSource) is ListBoxItem) OpenResult(); };
-            _results.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; OpenResult(); } };
+            _results.PreviewMouseLeftButtonUp += (s, e) =>
+            {
+                if (!(ItemsControl.ContainerFromElement(_results, (DependencyObject) e.OriginalSource) is ListBoxItem item)) return;
+                // 초점을 받지 않는 항목은 눌러도 저절로 선택되지 않는다.
+                _results.SelectedItem = item;
+                OpenResult();
+            };
+
+            // 목록의 빈 곳을 눌러도 검색이 닫히지 않게 한다.
+            _results.MouseLeftButtonDown += (s, e) => e.Handled = true;
 
             // 모니터를 연결하거나 뺄 때는 변경 알림이 여러 번 오므로 마지막 알림을 기다린다.
             _screenChanged.Tick += (s, e) =>
@@ -98,14 +112,21 @@ namespace GTLauncher.UI.Launcher
             {
                 // Alt+F4는 끝내지 않고 숨긴다. 완전히 끝내려면 메뉴의 종료를 쓴다.
                 e.Cancel = true;
-                if (!IsEditing) Hide();
+                if (CanConceal) Conceal();
             };
-            IsVisibleChanged += (s, e) => { if (IsVisible) UpdatePlacement(); else EndSearch(); };
+            StateChanged += (s, e) =>
+            {
+                if (!IsShown) EndSearch();
+                // 최소화한 동안 바뀐 모니터와 레이아웃을 반영한다.
+                else Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action) FollowScreen);
+            };
             UpdateTexts();
         }
 
         public bool IsEditing => _session != null;
-        public bool IsForeground => WindowStyles.IsForeground(_handle);
+        public bool IsShown => IsVisible && WindowState != WindowState.Minimized;
+        /// <summary>대화 상자가 열린 동안 최소화하면 대화 상자까지 사라져 멈춘 것처럼 보인다.</summary>
+        public bool CanConceal => !IsEditing && !ComponentDispatcher.IsThreadModal;
 
         /// <summary>저장하지 않은 편집 내용. 없으면 null</summary>
         public LayoutDocument EditedDocument => _session != null && _session.IsChanged ? _session.Document : null;
@@ -120,9 +141,18 @@ namespace GTLauncher.UI.Launcher
         {
             base.OnSourceInitialized(e);
             _handle = new WindowInteropHelper(this).Handle;
-            WindowStyles.HideFromTaskSwitcher(_handle);
             HwndSource.FromHwnd(_handle).AddHook(WndProc);
+            UpdateFrame();
             ApplySettings();
+        }
+
+        private void UpdateFrame()
+        {
+            if (_handle == IntPtr.Zero) return;
+            // Windows 11에서는 창 관리자가 둥근 모서리, 테두리, 그림자를 그린다. 그 전 버전에서는 테두리만 직접 그린다.
+            var line = Theme.Brush("Line").Color;
+            bool isDrawn = WindowStyles.SetRoundFrame(_handle, line.R, line.G, line.B);
+            _frame.BorderThickness = new Thickness(isDrawn ? 0 : 1 / VisualTreeHelper.GetDpi(this).DpiScaleX);
         }
 
         private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -144,6 +174,7 @@ namespace GTLauncher.UI.Launcher
             base.OnDpiChanged(oldDpi, newDpi);
             // WPF가 제안 크기를 적용한 다음에 정확한 크기로 바로잡는다.
             Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action) FollowScreen);
+            UpdateFrame();
         }
 
         private void FollowScreen()
@@ -165,7 +196,8 @@ namespace GTLauncher.UI.Launcher
 
         public void UpdatePlacement()
         {
-            if (_handle == IntPtr.Zero) return;
+            // 최소화한 창은 화면 밖의 작은 창이라 위치와 크기를 맞출 수 없다. 되돌아올 때 맞춘다.
+            if (_handle == IntPtr.Zero || WindowState == WindowState.Minimized) return;
             var settings = _host.Settings.Launcher;
             var placement = LayoutEngine.Compute(Document.Canvas, Monitors.Find(settings.Monitor).Info, settings.Dock, settings.CellAdjust);
             if (WindowPlacement.GetRect(_handle) != placement.Window) WindowPlacement.Move(_handle, placement.Window);
@@ -177,12 +209,16 @@ namespace GTLauncher.UI.Launcher
             // 머리글도 타일과 같은 비율로 커지게 한다.
             double scale = _page.DipPerUnit;
             _chrome.LayoutTransform = new ScaleTransform(scale, scale);
-            _chrome.Width = Document.Canvas.Columns * CanvasSize.Cell;
-            _chrome.Height = Document.Canvas.Rows * CanvasSize.Cell;
+            _chrome.Width = Document.Canvas.WindowColumns * CanvasSize.Cell;
+            _chrome.Height = Document.Canvas.WindowRows * CanvasSize.Cell;
         }
+
+        /// <summary>실행 중인 것이 작업 표시줄에 계속 보이도록 창을 없애지 않고 최소화한다.</summary>
+        public void Conceal() => WindowState = WindowState.Minimized;
 
         public void BringToFront()
         {
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             WindowPlacement.Activate(_handle);
         }
@@ -194,6 +230,9 @@ namespace GTLauncher.UI.Launcher
             var page = CurrentPage;
             _title.Text = page.ShowTitle || IsEditing ? page.Name : "";
             _back.Visibility = !IsEditing && page.Id != _host.Document.HomePageId ? Visibility.Visible : Visibility.Collapsed;
+            _searchBox.Margin = new Thickness(_back.Visibility == Visibility.Visible ? 42 : 10, 0, 74, 0);
+            // 편집할 때는 첫 줄 타일의 손잡이가 머리글에 걸쳐도 잡을 수 있게 한다.
+            _chrome.IsHitTestVisible = !IsEditing;
             _search.Visibility = _menu.Visibility = IsEditing ? Visibility.Collapsed : Visibility.Visible;
             _hint.Visibility = page.Tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             _hint.Text = Text.Get(IsEditing ? "EmptyPageEditing" : "EmptyPage");
@@ -206,7 +245,7 @@ namespace GTLauncher.UI.Launcher
         private void UpdateTexts()
         {
             SetName(_back, "Back");
-            SetName(_search, "Search");
+            SetName(_search, IsSearching ? "CloseSearch" : "Search");
             SetName(_menu, "Menu");
             AutomationProperties.SetName(_searchBox, Text.Get("Search"));
         }
@@ -228,10 +267,9 @@ namespace GTLauncher.UI.Launcher
 
         private void Navigate(Guid pageId)
         {
+            EndSearch();
             _pageId = pageId;
             ShowDocument();
-            // 키보드로 이동했으면 새 페이지에서도 키보드로 이어서 쓸 수 있게 한다.
-            if (InputManager.Current.MostRecentInputDevice is KeyboardDevice) FocusFirstTile();
         }
 
         private void GoBack()
@@ -248,8 +286,11 @@ namespace GTLauncher.UI.Launcher
             Navigate(target);
         }
 
-        private void FocusFirstTile() => Dispatcher.BeginInvoke(DispatcherPriority.Input, (Action) (() =>
-            _page.Tiles.Where(t => t.Focusable).OrderBy(t => t.Tile.Bounds.Y).ThenBy(t => t.Tile.Bounds.X).FirstOrDefault()?.Focus()));
+        private void OpenMenu()
+        {
+            EndSearch();
+            Menus.Open(_menu, _host.BuildMenu(), true);
+        }
 
         private void ShowTileMenu(TileView view)
         {
@@ -306,7 +347,10 @@ namespace GTLauncher.UI.Launcher
         protected override void OnMouseDown(MouseButtonEventArgs e)
         {
             base.OnMouseDown(e);
-            if (e.ChangedButton == MouseButton.XButton1 && !IsEditing) GoBack();
+            if (IsEditing) return;
+            if (e.ChangedButton == MouseButton.XButton1) GoBack();
+            // 빈 곳을 누르면 검색을 닫는다.
+            else if (e.ChangedButton == MouseButton.Left) EndSearch();
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
@@ -317,16 +361,17 @@ namespace GTLauncher.UI.Launcher
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
             e.Handled = true;
             if (key == Key.F && modifiers == ModifierKeys.Control) BeginSearch();
-            else if ((key == Key.E && modifiers == ModifierKeys.Control) || key == Key.F2) BeginEdit((Keyboard.FocusedElement as TileView)?.Tile.Id);
+            else if ((key == Key.E && modifiers == ModifierKeys.Control) || key == Key.F2) BeginEdit(null);
             else if (key == Key.Back || key == Key.Escape || key == Key.BrowserBack || (key == Key.Left && modifiers == ModifierKeys.Alt)) GoBack();
-            else if (key == Key.Apps) Menus.Open(_menu, _host.BuildMenu(), true);
-            else if ((key == Key.Down || key == Key.Right || key == Key.Home) && !(Keyboard.FocusedElement is TileView)) FocusFirstTile();
+            else if (key == Key.Apps) OpenMenu();
             else e.Handled = false;
         }
 
         protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
             base.OnPreviewKeyDown(e);
+            // Tab으로 단추나 타일에 초점이 가면 Space나 Enter에 엉뚱한 것이 눌린다. 편집할 때는 Tab으로 타일을 고른다.
+            if (e.Key == Key.Tab && !IsEditing) e.Handled = true;
             bool isLetter = e.Key >= Key.A && e.Key <= Key.Z;
             if (IsEditing || !isLetter || (Keyboard.Modifiers & ~ModifierKeys.Shift) != 0 || Keyboard.FocusedElement is TextBox) return;
             // 글자를 누르면 바로 검색한다. 한글처럼 조합하는 글자는 입력란으로 옮긴 뒤 같은 키를 다시 보내야 첫 글자도 조합된다.
@@ -354,30 +399,29 @@ namespace GTLauncher.UI.Launcher
 
         // ---------------------------------------------------------------- 검색
 
-        public void BeginSearch()
+        private bool IsSearching => _searchBox.Visibility == Visibility.Visible;
+
+        private void BeginSearch()
         {
             if (IsEditing) return;
             _searchBox.Visibility = Visibility.Visible;
             _title.Visibility = Visibility.Collapsed;
+            _search.Content = CloseGlyph;
+            SetName(_search, "CloseSearch");
             _searchBox.Focus();
             _searchBox.SelectAll();
         }
 
         private void EndSearch()
         {
-            if (_searchBox.Visibility != Visibility.Visible) return;
+            if (!IsSearching) return;
             _searchBox.Text = "";
             _searchBox.Visibility = Visibility.Collapsed;
             _title.Visibility = Visibility.Visible;
-            if (IsActive) FocusTile(null);
-        }
-
-        // 초점을 가진 요소가 사라지면 키보드가 아무 데도 전달되지 않는다. 누를 타일이 없는 페이지에서는 창이 초점을 받는다.
-        private void FocusTile(Guid? id)
-        {
-            var tile = _page.Tiles.FirstOrDefault(t => t.Focusable && t.Tile.Id == id) ?? _page.Tiles.FirstOrDefault(t => t.Focusable);
-            if (tile != null) tile.Focus();
-            else Focus();
+            _search.Content = SearchGlyph;
+            SetName(_search, "Search");
+            // 초점을 가진 요소가 사라지면 키보드가 아무 데도 전달되지 않으므로 창이 받는다.
+            if (IsActive) Focus();
         }
 
         protected override void OnDeactivated(EventArgs e)
@@ -394,14 +438,14 @@ namespace GTLauncher.UI.Launcher
             {
                 var name = new TextBlock { Text = hit.Tile.DisplayName, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
                 var page = new TextBlock { Text = hit.Page.Name, Opacity = 0.75, Margin = new Thickness(12, 0, 0, 0) };
-                var item = new ListBoxItem { Tag = hit };
+                var item = new ListBoxItem { Tag = hit, Focusable = false };
                 foreach (var block in new[] { name, page }) block.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding("Foreground") { Source = item });
                 DockPanel.SetDock(page, Dock.Right);
                 item.Content = new DockPanel { Children = { page, name } };
                 AutomationProperties.SetName(item, $"{hit.Tile.DisplayName}, {hit.Page.Name}");
                 _results.Items.Add(item);
             }
-            if (hits.Count == 0) _results.Items.Add(new ListBoxItem { Content = Text.Get("NoResults"), IsEnabled = false });
+            if (hits.Count == 0) _results.Items.Add(new ListBoxItem { Content = Text.Get("NoResults"), IsEnabled = false, Focusable = false });
             else _results.SelectedIndex = 0;
             _results.Visibility = _searchBox.Text.Trim() == "" ? Visibility.Collapsed : Visibility.Visible;
         }
@@ -414,8 +458,7 @@ namespace GTLauncher.UI.Launcher
             else if (key == Key.Enter) OpenResult();
             else if (key == Key.Down || key == Key.Up)
             {
-                if (_results.Visibility != Visibility.Visible) FocusFirstTile();
-                else
+                if (_results.Visibility == Visibility.Visible)
                 {
                     _results.SelectedIndex = Math.Max(0, Math.Min(_results.Items.Count - 1, _results.SelectedIndex + (key == Key.Down ? 1 : -1)));
                     _results.ScrollIntoView(_results.SelectedItem);
@@ -528,7 +571,6 @@ namespace GTLauncher.UI.Launcher
 
         private void CloseEditor()
         {
-            var selected = _session.Primary?.Id;
             _session.Changed -= ShowDocument;
             _session = null;
             _overlay.Stop();
@@ -537,9 +579,9 @@ namespace GTLauncher.UI.Launcher
             _inspector = null;
             _history.Clear();
             ShowDocument();
-            if (!IsVisible) return;
+            if (!IsShown) return;
             BringToFront();
-            FocusTile(selected);
+            Focus();
         }
 
         // 창은 활성화됐는데 초점을 받은 요소가 없으면 단축키가 동작하지 않는다.
@@ -554,7 +596,7 @@ namespace GTLauncher.UI.Launcher
 
         private static Button CreateHeaderButton(string glyph, Action click, HorizontalAlignment side, double offset)
         {
-            var button = new Button { Content = glyph, FontSize = 12, Width = 30, Height = 30, HorizontalAlignment = side };
+            var button = new Button { Content = glyph, FontSize = 13, Width = 30, Height = 30, HorizontalAlignment = side, Focusable = false };
             button.Margin = side == HorizontalAlignment.Left ? new Thickness(offset, 0, 0, 0) : new Thickness(0, 0, offset, 0);
             button.SetResourceReference(StyleProperty, "IconButton");
             button.Click += (s, e) => click();

@@ -25,13 +25,19 @@ namespace GTLauncher.Core.Layout
             new PixelRect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
 
-    /// <summary>창 전체 크기를 10단위 칸 수로 나타낸다. 행에는 제목줄 3칸이 포함된다.</summary>
+    /// <summary>
+    /// 저장되는 페이지 크기(10단위 칸 수). 행에는 제목줄 3칸이 포함된다. 창은 여기에 사방 여백을 한 칸씩 더한 크기다.
+    /// </summary>
     public readonly record struct CanvasSize(int Columns, int Rows)
     {
         public const int Cell = 10;
         public const int HeaderRows = 3;
+        /// <summary>창 가장자리와 타일 영역 사이의 여백(칸). 타일의 좌표에는 포함되지 않는다.</summary>
+        public const int PaddingCells = 1;
         public const int MinColumns = 20, MaxColumns = 320, MinRows = 10, MaxRows = 160;
 
+        public int WindowColumns => Columns + PaddingCells * 2;
+        public int WindowRows => Rows + PaddingCells * 2;
         public int BodyWidth => Columns * Cell;
         public int BodyHeight => (Rows - HeaderRows) * Cell;
 

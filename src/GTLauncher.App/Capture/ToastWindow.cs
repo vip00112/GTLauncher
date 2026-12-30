@@ -63,6 +63,8 @@ namespace GTLauncher.UI.Capture
                 var handle = new WindowInteropHelper(this).Handle;
                 WindowStyles.HideFromTaskSwitcher(handle, true);
                 WindowStyles.ExcludeFromCapture(handle);
+                var line = Theme.Brush("Line").Color;
+                if (WindowStyles.SetRoundFrame(handle, line.R, line.G, line.B)) border.BorderThickness = new Thickness(0);
             };
             ContentRendered += (s, e) => Place();
             SizeChanged += (s, e) => Dispatcher.BeginInvoke((Action) Place);

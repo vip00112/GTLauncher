@@ -16,15 +16,15 @@ namespace GTLauncher.Tests
 
         [Theory]
         // 화면, 배율, 칸 수, 기대하는 칸 픽셀 수, 창 크기
-        [InlineData(1920, 1080, 100, 40, 20, 10, 400, 200)]
-        [InlineData(1920, 1080, 125, 40, 20, 12, 480, 240)]
-        [InlineData(1920, 1080, 150, 40, 20, 15, 600, 300)]
-        [InlineData(1920, 1080, 150, 160, 80, 11, 1760, 880)]
-        [InlineData(1366, 768, 100, 160, 80, 8, 1280, 640)]
-        [InlineData(1366, 768, 125, 120, 60, 10, 1200, 600)]
-        [InlineData(2560, 1600, 150, 160, 80, 15, 2400, 1200)]
-        [InlineData(2560, 1600, 200, 160, 80, 15, 2400, 1200)]
-        [InlineData(3840, 2160, 200, 160, 80, 20, 3200, 1600)]
+        [InlineData(1920, 1080, 100, 40, 20, 10, 420, 220)]
+        [InlineData(1920, 1080, 125, 40, 20, 12, 504, 264)]
+        [InlineData(1920, 1080, 150, 40, 20, 15, 630, 330)]
+        [InlineData(1920, 1080, 150, 160, 80, 11, 1782, 902)]
+        [InlineData(1366, 768, 100, 160, 80, 8, 1296, 656)]
+        [InlineData(1366, 768, 125, 120, 60, 10, 1220, 620)]
+        [InlineData(2560, 1600, 150, 160, 80, 15, 2430, 1230)]
+        [InlineData(2560, 1600, 200, 160, 80, 15, 2430, 1230)]
+        [InlineData(3840, 2160, 200, 160, 80, 20, 3240, 1640)]
         public void Window_size_follows_the_screen(int w, int h, int percent, int columns, int rows, int cell, int width, int height)
         {
             var p = LayoutEngine.Compute(new CanvasSize(columns, rows), Monitor(w, h, percent), DockPosition.BottomCenter);
@@ -88,9 +88,22 @@ namespace GTLauncher.Tests
             var first = LayoutEngine.Compute(canvas, desk, DockPosition.BottomRight);
             for (int i = 0; i < 10; i++)
             {
-                Assert.Equal(new PixelRect(2560 - 600 - 30, 1600 - 72 - 300 - 30, 600, 300), LayoutEngine.Compute(canvas, laptop, DockPosition.BottomRight).Window);
+                Assert.Equal(new PixelRect(2560 - 630 - 30, 1600 - 72 - 330 - 30, 630, 330), LayoutEngine.Compute(canvas, laptop, DockPosition.BottomRight).Window);
                 Assert.Equal(first, LayoutEngine.Compute(canvas, desk, DockPosition.BottomRight));
             }
+        }
+
+        [Theory]
+        [InlineData(100)]
+        [InlineData(125)]
+        [InlineData(150)]
+        [InlineData(300)]
+        public void Body_has_the_same_margin_on_every_side_and_fits_the_page_exactly(int percent)
+        {
+            var canvas = new CanvasSize(40, 20);
+            var p = LayoutEngine.Compute(canvas, Monitor(3840, 2160, percent), DockPosition.BottomCenter);
+            Assert.Equal(p.Body, p.TileRect(new UnitRect(0, 0, canvas.BodyWidth, canvas.BodyHeight)));
+            Assert.Equal((p.Cell, p.Cell, p.Cell, p.Cell * 4), (p.Body.X, p.Window.Width - p.Body.Right, p.Window.Height - p.Body.Bottom, p.Body.Y));
         }
 
         [Fact]

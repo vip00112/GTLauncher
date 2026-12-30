@@ -69,7 +69,7 @@ namespace GTLauncher.UI
             Capture = new CaptureController(this);
             Updates = new UpdateController(this);
             Launcher = new LauncherWindow(this);
-            _tray = new TrayIcon(BuildMenu, ToggleLauncher);
+            _tray = new TrayIcon(BuildMenu, ShowLauncher);
             _hotkeys.Pressed += OnHotkey;
             Launcher.ContentRendered += (s, e) => OnFirstRender(importIssues, settingsProblem);
             Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnSystemColorsChanged;
@@ -249,6 +249,7 @@ namespace GTLauncher.UI
             Theme.Apply(settings.General.Theme);
             unavailableHotkeys = _hotkeys.Apply(ActiveHotkeys());
             Launcher.ApplySettings();
+            if (_settingsWindow != null) _settingsWindow.Topmost = Settings.Launcher.AlwaysOnTop;
             return true;
         }
 
@@ -286,11 +287,7 @@ namespace GTLauncher.UI
 
         public static string CommandName(AppCommand command) => Text.Get("Command" + command);
 
-        private void OnHotkey(AppCommand command)
-        {
-            if (command == AppCommand.ToggleLauncher) ToggleLauncher();
-            else Capture.Execute(command, false);
-        }
+        private void OnHotkey(AppCommand command) => Capture.Execute(command, false);
 
         public IReadOnlyList<MenuEntry> BuildMenu()
         {
@@ -299,7 +296,7 @@ namespace GTLauncher.UI
 
             return new[]
             {
-                new MenuEntry(Text.Get(Launcher.IsVisible ? "HideLauncher" : "ShowLauncher"), Launcher.IsVisible && Launcher.IsEditing ? (Action) null : ToggleVisible, Gesture(AppCommand.ToggleLauncher)),
+                new MenuEntry(Text.Get(Launcher.IsShown ? "HideLauncher" : "ShowLauncher"), Launcher.IsShown && !Launcher.CanConceal ? (Action) null : ToggleVisible, Launcher.IsShown ? "Alt+F4" : null),
                 // 연결한 타일이 없는 페이지에도 갈 수 있게 한다.
                 new MenuEntry(Text.Get("Pages"), Children: Document.Pages.Select(p => new MenuEntry(p.Name, Launcher.IsEditing || p.Id == Launcher.CurrentPageId ? null : (Action) (() => { ShowLauncher(); Launcher.GoTo(p.Id); }))).ToList()),
                 new MenuEntry(Text.Get("EditLayout"), () => { ShowLauncher(); Launcher.BeginEdit(null); }, "Ctrl+E"),
@@ -317,23 +314,25 @@ namespace GTLauncher.UI
                 null,
                 new MenuEntry(Text.Get("MenuSettings"), ShowSettings),
                 new MenuEntry(Text.Get("MenuUpdate"), Updates.CheckNow),
-                new MenuEntry(Text.Get("MenuAbout"), () => new AboutWindow { Owner = OwnerOrNull }.ShowDialog()),
+                new MenuEntry(Text.Get("MenuAbout"), () => new AboutWindow().ShowDialog(OwnerOrNull)),
                 null,
                 new MenuEntry(Text.Get("Exit"), Exit)
             };
         }
 
         /// <summary>대화 상자의 부모 창. 런처가 숨겨져 있으면 부모 없이 띄운다.</summary>
-        public Window OwnerOrNull => Launcher != null && Launcher.IsVisible ? Launcher : null;
+        public Window OwnerOrNull => Launcher != null && Launcher.IsShown ? Launcher : null;
 
         public void ShowSettings()
         {
             if (_settingsWindow != null)
             {
+                _settingsWindow.WindowState = WindowState.Normal;
                 _settingsWindow.Activate();
                 return;
             }
-            _settingsWindow = new SettingsWindow(this) { Owner = OwnerOrNull };
+            // 런처를 부모로 두면 런처를 최소화할 때 함께 사라진다. 대신 항상 위에 있는 런처에 가려지지 않게 한다.
+            _settingsWindow = new SettingsWindow(this) { Topmost = Settings.Launcher.AlwaysOnTop };
             _settingsWindow.Closed += (s, e) => _settingsWindow = null;
             _settingsWindow.Show();
         }
@@ -349,19 +348,8 @@ namespace GTLauncher.UI
 
         private void ToggleVisible()
         {
-            if (Launcher.IsVisible) Launcher.Hide();
+            if (Launcher.IsShown) Launcher.Conceal();
             else ShowLauncher();
-        }
-
-        /// <summary>단축키 동작: 가려져 있으면 앞으로 가져오고, 이미 앞에 있으면 숨긴다.</summary>
-        private void ToggleLauncher()
-        {
-            if (Launcher.IsVisible && Launcher.IsForeground && !Launcher.IsEditing) Launcher.Hide();
-            else
-            {
-                ShowLauncher();
-                Launcher.BeginSearch();
-            }
         }
 
         public async void Launch(Tile tile, bool forceAdmin = false)
@@ -374,7 +362,7 @@ namespace GTLauncher.UI
                 var result = await StaTask.Run(() => ShellService.Launch(open));
                 if (result.State == LaunchState.Started)
                 {
-                    if (Settings.Launcher.HideAfterLaunch && !Launcher.IsEditing) Launcher.Hide();
+                    if (Settings.Launcher.HideAfterLaunch && Launcher.CanConceal) Launcher.Conceal();
                     await Task.Delay(400);
                 }
                 else if (result.State != LaunchState.Cancelled)

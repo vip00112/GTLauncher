@@ -9,7 +9,7 @@ A tile launcher that stays on your desktop, with screen capture and recording.
 ## Features
 - 프로그램, 파일, 폴더, 링크를 끌어다 놓아 등록 / Drag programs, files, folders and links onto the launcher
 - 실행 화면 위에서 바로 편집, 실행 취소 지원 / Edit the layout in place, with undo
-- 검색(초성 검색 포함)과 키보드 조작, 호출 단축키 / Search, keyboard control and a global hotkey
+- 이름으로 검색(초성 검색 포함), 캡처와 녹화 단축키 / Search by name, and hotkeys for capture and recording
 - 여러 페이지, 모니터 배율과 상관없이 같은 레이아웃 / Pages, and the same layout at every display scale
 - 화면 캡처(PNG, JPG, BMP)와 그림 편집 / Screen capture with a simple image editor
 - 화면 녹화(MP4, GIF) / Screen recording

@@ -26,12 +26,12 @@ namespace GTLauncher.Core.Layout
 
             // 소수점을 버려 칸이 항상 정수 픽셀이 되게 한다. (125%에서는 12.5가 아니라 12픽셀)
             int nominal = Math.Max(MinCell, monitor.Dpi * CanvasSize.Cell / 96 + cellAdjust);
-            int fitWidth = (area.Width - margin * 2) / canvas.Columns;
-            int fitHeight = (area.Height - margin * 2) / canvas.Rows;
+            int fitWidth = (area.Width - margin * 2) / canvas.WindowColumns;
+            int fitHeight = (area.Height - margin * 2) / canvas.WindowRows;
             int cell = Math.Max(MinCell, Math.Min(nominal, Math.Min(fitWidth, fitHeight)));
 
-            int width = canvas.Columns * cell;
-            int height = canvas.Rows * cell;
+            int width = canvas.WindowColumns * cell;
+            int height = canvas.WindowRows * cell;
 
             int column = (int) dock % 3, row = (int) dock / 3;
             int x = column == 0 ? area.X + margin : column == 1 ? area.X + (area.Width - width) / 2 : area.Right - width - margin;
@@ -49,17 +49,24 @@ namespace GTLauncher.Core.Layout
         /// <summary>레이아웃 1단위의 픽셀 수</summary>
         public double PixelsPerUnit => Cell / (double) CanvasSize.Cell;
 
-        public int HeaderHeight => Cell * CanvasSize.HeaderRows;
+        /// <summary>창 가장자리의 여백</summary>
+        public int Inset => Cell * CanvasSize.PaddingCells;
+
+        /// <summary>제목줄의 높이. 위쪽 여백을 포함한다.</summary>
+        public int HeaderHeight => Cell * CanvasSize.HeaderRows + Inset;
+
+        /// <summary>창 안에서 타일을 놓는 영역</summary>
+        public PixelRect Body => PixelRect.FromEdges(Inset, HeaderHeight, Window.Width - Inset, Window.Height - Inset);
 
         /// <summary>
         /// 창 안에서의 타일 위치. 크기가 아니라 변의 위치를 반올림하므로 맞닿은 타일 사이에 틈이 생기지 않는다.
         /// </summary>
         public PixelRect TileRect(UnitRect r) =>
-            PixelRect.FromEdges(Edge(r.X), HeaderHeight + Edge(r.Y), Edge(r.Right), HeaderHeight + Edge(r.Bottom));
+            PixelRect.FromEdges(Inset + Edge(r.X), HeaderHeight + Edge(r.Y), Inset + Edge(r.Right), HeaderHeight + Edge(r.Bottom));
 
         /// <summary>창 안의 픽셀 위치를 본문 기준 레이아웃 단위로 바꾼다.</summary>
         public (double X, double Y) ToUnits(double pixelX, double pixelY) =>
-            (pixelX / PixelsPerUnit, (pixelY - HeaderHeight) / PixelsPerUnit);
+            ((pixelX - Inset) / PixelsPerUnit, (pixelY - HeaderHeight) / PixelsPerUnit);
 
         private int Edge(int units) => (int) Math.Floor(units * PixelsPerUnit + 0.5);
     }
