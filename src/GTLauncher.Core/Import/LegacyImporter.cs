@@ -261,7 +261,6 @@ namespace GTLauncher.Core.Import
                 if (TryReadModifiers(Text(o, "Modifiers"), out var modifiers) && HotkeyGesture.TryParseLegacyKey(key, out int vk)) result[known.Command] = new HotkeyGesture(modifiers, vk);
                 else issues.Add(new ImportIssue(ImportIssueKind.HotkeyDropped, $"{known.Command}: {Text(o, "Modifiers")}+{key}"));
             }
-            if (!result.ContainsValue(AppSettings.DefaultToggle)) result[AppCommand.ToggleLauncher] = AppSettings.DefaultToggle;
             return result;
         }
 

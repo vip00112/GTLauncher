@@ -45,6 +45,14 @@ namespace GTLauncher.UI.Dialogs
             Closed += (s, e) => Theme.Changed -= UpdateTitleBar;
         }
 
+        /// <summary>부모 창이 화면에 없으면 작업 표시줄에서 찾을 수 있게 따로 띄운다.</summary>
+        public bool? ShowDialog(Window owner)
+        {
+            if (owner != null && owner.IsVisible && owner.WindowState != WindowState.Minimized) Owner = owner;
+            else ShowInTaskbar = true;
+            return ShowDialog();
+        }
+
         private void UpdateTitleBar()
         {
             var handle = new WindowInteropHelper(this).Handle;
@@ -90,9 +98,7 @@ namespace GTLauncher.UI.Dialogs
         public static int Show(Window owner, string message, params string[] buttons)
         {
             var dialog = new MessageDialog(message, buttons);
-            if (owner != null && owner.IsVisible) dialog.Owner = owner;
-            else dialog.ShowInTaskbar = true;
-            dialog.ShowDialog();
+            dialog.ShowDialog(owner);
             return dialog._answer;
         }
     }
@@ -180,7 +186,7 @@ namespace GTLauncher.UI.Dialogs
         public static Task<bool> RunAsync(Window owner, string message, Func<IProgress<double>, CancellationToken, Task> work)
         {
             var completion = new TaskCompletionSource<bool>();
-            new ProgressDialog(message, work, completion) { Owner = owner }.ShowDialog();
+            new ProgressDialog(message, work, completion).ShowDialog(owner);
             return completion.Task;
         }
     }

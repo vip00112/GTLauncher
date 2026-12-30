@@ -106,10 +106,12 @@
       </TabItem>
 
       <TabItem Header="{ui:Tr TabHotkeys}">
-        <StackPanel Margin="12">
-          <TextBlock Text="{ui:Tr HotkeyHint}" Style="{DynamicResource Hint}" />
-          <StackPanel x:Name="HotkeyRows" />
-        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="12">
+            <TextBlock Text="{ui:Tr HotkeyHint}" Style="{DynamicResource Hint}" />
+            <StackPanel x:Name="HotkeyRows" />
+          </StackPanel>
+        </ScrollViewer>
       </TabItem>
     </TabControl>
   </DockPanel>

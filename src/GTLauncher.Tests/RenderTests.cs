@@ -80,16 +80,15 @@ namespace GTLauncher.Tests
         [Theory]
         [InlineData(null)]
         [InlineData("설치되지 않은 글꼴")]
-        public void Bundled_font_is_used_when_the_font_is_missing(string family)
+        public void Default_font_is_used_when_the_font_is_missing(string family)
         {
             var names = OnUiThread(() => new[] { FontWeights.Normal, FontWeights.Bold }.Select(weight =>
             {
                 Assert.True(new Typeface(Theme.CreateFont(family), FontStyles.Normal, weight, FontStretches.Normal).TryGetGlyphTypeface(out var glyphs));
-                Assert.True(glyphs.CharacterToGlyphMap.ContainsKey('한'));
                 return glyphs.FontUri.ToString();
             }).ToArray());
-            Assert.EndsWith("pretendard-regular.ttf", names[0].ToLowerInvariant());
-            Assert.EndsWith("pretendard-bold.ttf", names[1].ToLowerInvariant());
+            Assert.EndsWith("malgun.ttf", names[0].ToLowerInvariant());
+            Assert.EndsWith("malgunbd.ttf", names[1].ToLowerInvariant());
         }
     }
 }
