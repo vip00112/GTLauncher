@@ -87,9 +87,8 @@ namespace GTLauncher.Tests
                 Assert.True(new Typeface(Theme.CreateFont(family), FontStyles.Normal, weight, FontStretches.Normal).TryGetGlyphTypeface(out var glyphs));
                 return glyphs.FontUri.ToString();
             }).ToArray());
-            Assert.EndsWith("segoeui.ttf", names[0].ToLowerInvariant());
-            Assert.EndsWith("segoeuib.ttf", names[1].ToLowerInvariant());
-            Assert.Contains("Malgun Gothic", Theme.CreateFont(family).Source);
+            Assert.EndsWith("malgun.ttf", names[0].ToLowerInvariant());
+            Assert.EndsWith("malgunbd.ttf", names[1].ToLowerInvariant());
         }
     }
 }

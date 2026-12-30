@@ -47,7 +47,7 @@ or drag a program or file here.</value></data>
   <data name="EditTile" xml:space="preserve"><value>Edit tile</value></data>
   <data name="DeleteTile" xml:space="preserve"><value>Delete tile</value></data>
   <data name="DeleteTileConfirm" xml:space="preserve"><value>Delete the tile "{0}"? The program or file itself is not deleted.</value></data>
-  <data name="CommandToggleLauncher" xml:space="preserve"><value>Show or hide the launcher</value></data>
+  <data name="CommandToggleLauncher" xml:space="preserve"><value>Bring up the launcher</value></data>
   <data name="CommandCaptureFullScreen" xml:space="preserve"><value>Capture full screen</value></data>
   <data name="CommandCaptureActiveWindow" xml:space="preserve"><value>Capture active window</value></data>
   <data name="CommandCaptureRegion" xml:space="preserve"><value>Capture region</value></data>
@@ -187,7 +187,6 @@ To: {1}</value></data>
   <data name="TextField" xml:space="preserve"><value>Text</value></data>
   <data name="FontField" xml:space="preserve"><value>Font</value></data>
   <data name="FontSize" xml:space="preserve"><value>Text size</value></data>
-  <data name="DefaultFont" xml:space="preserve"><value>Default (Segoe UI, Malgun Gothic)</value></data>
   <data name="MissingFont" xml:space="preserve"><value>{0} (not installed)</value></data>
   <data name="Bold" xml:space="preserve"><value>Bold</value></data>
   <data name="Italic" xml:space="preserve"><value>Italic</value></data>

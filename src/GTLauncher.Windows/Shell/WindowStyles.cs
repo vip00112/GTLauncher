@@ -26,8 +26,6 @@ namespace GTLauncher.Windows.Shell
 
         /// <summary>캡처와 녹화에 찍히지 않게 한다. Windows 10 2004부터 동작하고, 그 전에는 아무 일도 하지 않는다.</summary>
         public static void ExcludeFromCapture(IntPtr window) => Native.SetWindowDisplayAffinity(window, Native.WDA_EXCLUDEFROMCAPTURE);
-
-        public static bool IsForeground(IntPtr window) => Native.GetForegroundWindow() == window;
     }
 
     public static class KeyInput

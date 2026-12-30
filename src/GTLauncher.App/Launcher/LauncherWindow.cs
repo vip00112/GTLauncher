@@ -115,7 +115,6 @@ namespace GTLauncher.UI.Launcher
         public bool IsShown => IsVisible && WindowState != WindowState.Minimized;
         /// <summary>대화 상자가 열린 동안 최소화하면 대화 상자까지 사라져 멈춘 것처럼 보인다.</summary>
         public bool CanConceal => !IsEditing && !ComponentDispatcher.IsThreadModal;
-        public bool IsForeground => WindowStyles.IsForeground(_handle);
 
         /// <summary>저장하지 않은 편집 내용. 없으면 null</summary>
         public LayoutDocument EditedDocument => _session != null && _session.IsChanged ? _session.Document : null;

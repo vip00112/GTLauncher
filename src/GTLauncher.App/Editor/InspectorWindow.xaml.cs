@@ -23,7 +23,8 @@ namespace GTLauncher.UI.Editor
     /// <summary>선택한 타일과 페이지의 속성 창. 바꾸는 즉시 런처에 보이고, 저장해야 확정된다.</summary>
     public partial class InspectorWindow : DialogWindow
     {
-        private static IReadOnlyList<string> _fontNames;
+        private static IReadOnlyList<(string Display, string Name)> _fonts;
+        private static readonly Dictionary<string, string> FontAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         private readonly AppHost _host;
         private readonly EditorSession _session;
@@ -42,10 +43,9 @@ namespace GTLauncher.UI.Editor
             _cancel = cancel;
             InitializeComponent();
 
-            _fontNames = _fontNames ?? LoadFontNames();
+            if (_fonts == null) LoadFonts();
             _isLoading = true;
-            FontBox.Items.Add(new ComboBoxItem { Content = Text.Get("DefaultFont"), Tag = null });
-            foreach (var name in _fontNames) FontBox.Items.Add(new ComboBoxItem { Content = name, Tag = name });
+            foreach (var font in _fonts) FontBox.Items.Add(new ComboBoxItem { Content = font.Display, Tag = font.Name });
             _isLoading = false;
 
             LabelBox.TextChanged += (s, e) => Change(t => t with { Label = LabelBox.Text.Replace("\r\n", "\n") }, "label");
@@ -126,12 +126,25 @@ namespace GTLauncher.UI.Editor
             if (x != size.X || y != size.Y) WindowPlacement.Move(handle, new PixelRect(x, y, size.Width, height));
         }
 
-        private static IReadOnlyList<string> LoadFontNames()
+        private static void LoadFonts()
         {
             var language = XmlLanguage.GetLanguage(System.Globalization.CultureInfo.InstalledUICulture.IetfLanguageTag);
-            return Fonts.SystemFontFamilies
-                .Select(f => f.FamilyNames.TryGetValue(language, out var name) ? name : f.Source)
-                .Distinct().OrderBy(n => n, StringComparer.CurrentCulture).ToList();
+            var families = Fonts.SystemFontFamilies.ToList();
+            _fonts = families
+                .Select(f => (Display: f.FamilyNames.TryGetValue(language, out var name) ? name : f.Source, Name: f.Source))
+                .Distinct().OrderBy(f => f.Display, StringComparer.CurrentCulture).ToList();
+            foreach (var family in families)
+            {
+                foreach (var name in family.FamilyNames.Values) FontAliases[name] = family.Source;
+            }
+        }
+
+        // 2.x에서 가져온 "맑은 고딕"처럼 다른 언어로 적힌 이름도 목록에서 찾는다.
+        private ComboBoxItem FindFont(string name)
+        {
+            name = string.IsNullOrWhiteSpace(name) ? Theme.DefaultFontName : name;
+            string source = FontAliases.TryGetValue(name, out var found) ? found : name;
+            return FontBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => string.Equals((string) i.Tag, source, StringComparison.OrdinalIgnoreCase)) ?? AddMissingFont(name);
         }
 
         // ---------------------------------------------------------------- 표시
@@ -172,7 +185,7 @@ namespace GTLauncher.UI.Editor
                 PlacementBox.SelectedIndex = tile.Image == null ? -1 : (int) tile.Image.Placement;
                 IconButton.IsEnabled = tiles.Any(t => t.Action is OpenTarget o && o.Target != "" && !TargetResolver.IsUri(TargetResolver.Expand(o.Target)));
 
-                FontBox.SelectedItem = FontBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string) i.Tag == tile.Text.FontFamily) ?? AddMissingFont(tile.Text.FontFamily);
+                FontBox.SelectedItem = FindFont(tile.Text.FontFamily);
                 FontSizeBox.Value = Same(tiles, t => t.Text.Size);
                 BoldButton.IsChecked = tiles.All(t => t.Text.Bold);
                 ItalicButton.IsChecked = tiles.All(t => t.Text.Italic);

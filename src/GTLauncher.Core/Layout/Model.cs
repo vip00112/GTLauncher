@@ -64,7 +64,7 @@ namespace GTLauncher.Core.Layout
     {
         public const double DefaultSize = 12;
 
-        /// <summary>null이면 프로그램에 포함된 기본 글꼴</summary>
+        /// <summary>null이면 맑은 고딕</summary>
         public string FontFamily { get; init; }
 
         /// <summary>레이아웃 단위의 글자 크기. 포인트가 아니라서 타일과 항상 같은 비율로 커진다.</summary>

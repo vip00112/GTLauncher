@@ -10,6 +10,7 @@ namespace GTLauncher.Core.Settings
 {
     public enum AppTheme { Dark, Light }
 
+    // 이름이 설정 파일에 저장되므로 바꾸지 않는다. ToggleLauncher는 3.0.1부터 불러내기만 한다.
     public enum AppCommand { ToggleLauncher, CaptureFullScreen, CaptureActiveWindow, CaptureRegion, RecordGif, RecordVideo, RecordStart, RecordStop }
 
     // 이름은 2.x의 FullScreenMode와 같게 유지한다.
