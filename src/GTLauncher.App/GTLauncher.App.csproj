@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>GTLauncher</AssemblyName>
+    <RootNamespace>GTLauncher.UI</RootNamespace>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Prefer32Bit>false</Prefer32Bit>
+    <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="icon.ico" />
+    <Compile Include="..\GTLauncher.Core\Polyfill.cs" Link="Polyfill.cs" />
+    <EmbeddedResource Update="Strings\Strings.resx" LogicalName="GTLauncher.UI.Strings.resources" />
+    <EmbeddedResource Update="Strings\Strings.ko.resx" LogicalName="GTLauncher.UI.Strings.ko.resources" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GTLauncher.Core\GTLauncher.Core.csproj" />
+    <ProjectReference Include="..\GTLauncher.Windows\GTLauncher.Windows.csproj" />
+    <!-- 별도 프로그램이므로 참조하지 않고 결과물만 함께 둔다. -->
+    <ProjectReference Include="..\GTLauncher.Updater\GTLauncher.Updater.csproj" ReferenceOutputAssembly="false" OutputItemType="None" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+</Project>

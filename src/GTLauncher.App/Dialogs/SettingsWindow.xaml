@@ -1,0 +1,116 @@
+<d:DialogWindow x:Class="GTLauncher.UI.Dialogs.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="clr-namespace:GTLauncher.UI.Dialogs"
+        xmlns:c="clr-namespace:GTLauncher.UI.Controls"
+        xmlns:ui="clr-namespace:GTLauncher.UI"
+        Title="{ui:Tr MenuSettings}" Width="520" Height="560" ShowInTaskbar="True">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="16,12">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Content="{ui:Tr Ok}" Style="{DynamicResource PrimaryButton}" MinWidth="80" IsDefault="True" Click="OnOk" />
+          <Button Content="{ui:Tr Cancel}" MinWidth="80" Margin="8,0,0,0" IsCancel="True" Click="OnCancel" />
+          <Button x:Name="ApplyButton" Content="{ui:Tr Apply}" MinWidth="80" Margin="8,0,0,0" Click="OnApply" />
+        </StackPanel>
+        <TextBlock x:Name="StatusText" Foreground="{DynamicResource Error}" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+
+    <TabControl Margin="8,4,8,0">
+      <TabItem Header="{ui:Tr TabGeneral}">
+        <StackPanel Margin="12">
+          <CheckBox x:Name="StartupBox" Content="{ui:Tr RunOnStartup}" />
+          <CheckBox x:Name="UpdateBox" Content="{ui:Tr AutoUpdate}" />
+          <TextBlock Text="{ui:Tr ThemeLabel}" Style="{DynamicResource Heading}" />
+          <ComboBox x:Name="ThemeBox" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="{ui:Tr ThemeLabel}">
+            <ComboBoxItem Content="{ui:Tr ThemeDark}" />
+            <ComboBoxItem Content="{ui:Tr ThemeLight}" />
+          </ComboBox>
+          <TextBlock Text="{ui:Tr LanguageLabel}" Style="{DynamicResource Heading}" />
+          <ComboBox x:Name="LanguageBox" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="{ui:Tr LanguageLabel}">
+            <ComboBoxItem Content="{ui:Tr LanguageAuto}" />
+            <ComboBoxItem Content="한국어" Tag="ko" />
+            <ComboBoxItem Content="English" Tag="en" />
+          </ComboBox>
+          <TextBlock Text="{ui:Tr DataLabel}" Style="{DynamicResource Heading}" />
+          <TextBlock x:Name="DataPathText" Style="{DynamicResource Hint}" />
+          <StackPanel Orientation="Horizontal">
+            <Button Content="{ui:Tr OpenDataFolder}" Click="OnOpenData" />
+            <Button x:Name="RestoreButton" Content="{ui:Tr RestoreLayout}" Margin="8,0,0,0" Click="OnRestore" />
+          </StackPanel>
+        </StackPanel>
+      </TabItem>
+
+      <TabItem Header="{ui:Tr TabLauncher}">
+        <StackPanel Margin="12">
+          <TextBlock Text="{ui:Tr DockLabel}" Style="{DynamicResource Heading}" Margin="0,4,0,6" />
+          <c:PositionPicker x:Name="DockPicker" />
+          <TextBlock Text="{ui:Tr MonitorLabel}" Style="{DynamicResource Heading}" />
+          <ComboBox x:Name="MonitorBox" Width="320" HorizontalAlignment="Left" AutomationProperties.Name="{ui:Tr MonitorLabel}" />
+          <TextBlock Text="{ui:Tr MonitorHint}" Style="{DynamicResource Hint}" />
+          <TextBlock Text="{ui:Tr AdjustLabel}" Style="{DynamicResource Heading}" />
+          <c:NumberBox x:Name="AdjustBox" Width="80" HorizontalAlignment="Left" Minimum="-4" Maximum="12" AutomationProperties.Name="{ui:Tr AdjustLabel}" />
+          <TextBlock Text="{ui:Tr AdjustHint}" Style="{DynamicResource Hint}" />
+          <CheckBox x:Name="TopmostBox" Content="{ui:Tr AlwaysOnTop}" />
+          <CheckBox x:Name="HideBox" Content="{ui:Tr HideAfterLaunch}" />
+        </StackPanel>
+      </TabItem>
+
+      <TabItem Header="{ui:Tr TabCapture}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="12">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="{ui:Tr FormatLabel}" Style="{DynamicResource Heading}" Margin="0,4,0,6" />
+                <ComboBox x:Name="FormatBox" AutomationProperties.Name="{ui:Tr FormatLabel}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="{ui:Tr DelayLabel}" Style="{DynamicResource Heading}" Margin="0,4,0,6" />
+                <c:NumberBox x:Name="DelayBox" Minimum="0" Maximum="60" AutomationProperties.Name="{ui:Tr DelayLabel}" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="{ui:Tr FullScreenLabel}" Style="{DynamicResource Heading}" />
+            <ComboBox x:Name="FullScreenBox" AutomationProperties.Name="{ui:Tr FullScreenLabel}">
+              <ComboBoxItem Content="{ui:Tr FullScreenMain}" />
+              <ComboBoxItem Content="{ui:Tr FullScreenActive}" />
+              <ComboBoxItem Content="{ui:Tr FullScreenAll}" />
+            </ComboBox>
+            <TextBlock Text="{ui:Tr ImageFolderLabel}" Style="{DynamicResource Heading}" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="{ui:Tr Browse}" Margin="6,0,0,0" Click="OnBrowseImages" />
+              <TextBox x:Name="ImageFolderBox" AutomationProperties.Name="{ui:Tr ImageFolderLabel}" />
+            </DockPanel>
+            <TextBlock Text="{ui:Tr RecordFolderLabel}" Style="{DynamicResource Heading}" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="{ui:Tr Browse}" Margin="6,0,0,0" Click="OnBrowseRecords" />
+              <TextBox x:Name="RecordFolderBox" AutomationProperties.Name="{ui:Tr RecordFolderLabel}" />
+            </DockPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="16" /><ColumnDefinition /></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="{ui:Tr GifFpsLabel}" Style="{DynamicResource Heading}" />
+                <c:NumberBox x:Name="GifFpsBox" Minimum="1" Maximum="60" AutomationProperties.Name="{ui:Tr GifFpsLabel}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="{ui:Tr VideoFpsLabel}" Style="{DynamicResource Heading}" />
+                <c:NumberBox x:Name="VideoFpsBox" Minimum="1" Maximum="60" AutomationProperties.Name="{ui:Tr VideoFpsLabel}" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="{ui:Tr AudioLabel}" Style="{DynamicResource Heading}" />
+            <ComboBox x:Name="AudioBox" AutomationProperties.Name="{ui:Tr AudioLabel}" />
+            <TextBlock x:Name="AudioHint" Text="{ui:Tr AudioHint}" Style="{DynamicResource Hint}" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="{ui:Tr TabHotkeys}">
+        <StackPanel Margin="12">
+          <TextBlock Text="{ui:Tr HotkeyHint}" Style="{DynamicResource Hint}" />
+          <StackPanel x:Name="HotkeyRows" />
+        </StackPanel>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</d:DialogWindow>
