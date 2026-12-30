@@ -8,6 +8,8 @@ namespace GTLauncher.UI
     /// <summary>색상표. 화면은 이름(Back, Text 등)으로만 색을 쓰므로 테마를 바꾸면 바로 반영된다.</summary>
     public static class Theme
     {
+        // Windows 10 이후의 모든 PC에 들어 있어 어디서나 같은 모양으로 보인다. 영문은 앞의 글꼴, 한글은 뒤의 글꼴로 그려진다.
+        private const string DefaultFontNames = "Segoe UI, Malgun Gothic";
         public static readonly FontFamily DefaultFont = CreateFont(null);
 
         public static event Action Changed;
@@ -50,12 +52,9 @@ namespace GTLauncher.UI
 
         public static SolidColorBrush Brush(string name) => (SolidColorBrush) Application.Current.Resources[name];
 
-        /// <summary>타일 글꼴. 그 글꼴이 없는 PC에서는 함께 배포하는 Pretendard로 표시한다.</summary>
-        public static FontFamily CreateFont(string family)
-        {
-            string names = string.IsNullOrWhiteSpace(family) ? "./#Pretendard" : family.Replace(",", ",,") + ", ./#Pretendard";
-            return new FontFamily(new Uri("pack://application:,,,/GTLauncher;component/Fonts/"), names);
-        }
+        /// <summary>타일 글꼴. 그 글꼴이 없는 PC에서는 기본 글꼴로 표시한다.</summary>
+        public static FontFamily CreateFont(string family) =>
+            new FontFamily(string.IsNullOrWhiteSpace(family) ? DefaultFontNames : family.Replace(",", ",,") + ", " + DefaultFontNames);
 
         private static void Set(string name, uint argb) => Set(name, Color.FromArgb((byte) (argb >> 24), (byte) (argb >> 16), (byte) (argb >> 8), (byte) argb));
 

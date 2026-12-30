@@ -12,13 +12,13 @@ namespace GTLauncher.UI
         private readonly NotifyIcon _icon;
         private readonly ContextMenuStrip _menu = new ContextMenuStrip { ShowImageMargin = false };
 
-        public TrayIcon(Func<IReadOnlyList<MenuEntry>> buildMenu, Action toggle)
+        public TrayIcon(Func<IReadOnlyList<MenuEntry>> buildMenu, Action show)
         {
             using (var stream = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/GTLauncher;component/icon.ico")).Stream)
             {
                 _icon = new NotifyIcon { Icon = new Icon(stream, SystemInformation.SmallIconSize), Text = "GTLauncher", Visible = true, ContextMenuStrip = _menu };
             }
-            _icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) toggle(); };
+            _icon.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) show(); };
             _menu.Opening += (s, e) =>
             {
                 // 표시 상태, 언어, 단축키가 바뀔 수 있으므로 열 때마다 새로 만든다.

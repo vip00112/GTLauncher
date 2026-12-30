@@ -17,7 +17,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $newFiles = 'GTLauncher.Core.dll', 'GTLauncher.Windows.dll', 'GTLauncher.Updater.exe'
 $oldFiles = 'GTLauncher.exe', 'GTLauncher.exe.config', 'Newtonsoft.Json.dll'
 $korean = 'ko/GTLauncher.resources.dll'
-$licenses = 'FFmpeg.txt', 'GTLauncher.txt', 'Newtonsoft.txt', 'Pretendard.txt'
+$licenses = 'FFmpeg.txt', 'GTLauncher.txt', 'Newtonsoft.txt'
 
 # 새로 생긴 의존 파일을 빠뜨리지 않도록 빌드 결과와 목록이 같은지 확인한다.
 $built = Get-ChildItem $bin -Recurse -File | Where-Object { $_.Extension -ne '.pdb' } | ForEach-Object { $_.FullName.Substring($bin.Length + 1).Replace('\', '/') }

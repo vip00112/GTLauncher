@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using GTLauncher.Core.Launch;
 using GTLauncher.Core.Layout;
@@ -46,8 +47,9 @@ namespace GTLauncher.UI.Launcher
 
             Title = "GTLauncher";
             WindowStyle = WindowStyle.None;
-            ResizeMode = ResizeMode.NoResize;
-            ShowInTaskbar = false;
+            // 작업 표시줄 단추로 최소화하고 되돌릴 수 있게 한다.
+            ResizeMode = ResizeMode.CanMinimize;
+            Icon = BitmapFrame.Create(new Uri("pack://application:,,,/GTLauncher;component/icon.ico"));
             ShowActivated = false;
             UseLayoutRounding = false;
             WindowStartupLocation = WindowStartupLocation.Manual;
@@ -98,13 +100,21 @@ namespace GTLauncher.UI.Launcher
             {
                 // Alt+F4는 끝내지 않고 숨긴다. 완전히 끝내려면 메뉴의 종료를 쓴다.
                 e.Cancel = true;
-                if (!IsEditing) Hide();
+                if (CanConceal) Conceal();
             };
-            IsVisibleChanged += (s, e) => { if (IsVisible) UpdatePlacement(); else EndSearch(); };
+            StateChanged += (s, e) =>
+            {
+                if (!IsShown) EndSearch();
+                // 최소화한 동안 바뀐 모니터와 레이아웃을 반영한다.
+                else Dispatcher.BeginInvoke(DispatcherPriority.Render, (Action) FollowScreen);
+            };
             UpdateTexts();
         }
 
         public bool IsEditing => _session != null;
+        public bool IsShown => IsVisible && WindowState != WindowState.Minimized;
+        /// <summary>대화 상자가 열린 동안 최소화하면 대화 상자까지 사라져 멈춘 것처럼 보인다.</summary>
+        public bool CanConceal => !IsEditing && !ComponentDispatcher.IsThreadModal;
         public bool IsForeground => WindowStyles.IsForeground(_handle);
 
         /// <summary>저장하지 않은 편집 내용. 없으면 null</summary>
@@ -120,7 +130,6 @@ namespace GTLauncher.UI.Launcher
         {
             base.OnSourceInitialized(e);
             _handle = new WindowInteropHelper(this).Handle;
-            WindowStyles.HideFromTaskSwitcher(_handle);
             HwndSource.FromHwnd(_handle).AddHook(WndProc);
             ApplySettings();
         }
@@ -165,7 +174,8 @@ namespace GTLauncher.UI.Launcher
 
         public void UpdatePlacement()
         {
-            if (_handle == IntPtr.Zero) return;
+            // 최소화한 창은 화면 밖의 작은 창이라 위치와 크기를 맞출 수 없다. 되돌아올 때 맞춘다.
+            if (_handle == IntPtr.Zero || WindowState == WindowState.Minimized) return;
             var settings = _host.Settings.Launcher;
             var placement = LayoutEngine.Compute(Document.Canvas, Monitors.Find(settings.Monitor).Info, settings.Dock, settings.CellAdjust);
             if (WindowPlacement.GetRect(_handle) != placement.Window) WindowPlacement.Move(_handle, placement.Window);
@@ -181,8 +191,12 @@ namespace GTLauncher.UI.Launcher
             _chrome.Height = Document.Canvas.Rows * CanvasSize.Cell;
         }
 
+        /// <summary>실행 중인 것이 작업 표시줄에 계속 보이도록 창을 없애지 않고 최소화한다.</summary>
+        public void Conceal() => WindowState = WindowState.Minimized;
+
         public void BringToFront()
         {
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             WindowPlacement.Activate(_handle);
         }
@@ -537,7 +551,7 @@ namespace GTLauncher.UI.Launcher
             _inspector = null;
             _history.Clear();
             ShowDocument();
-            if (!IsVisible) return;
+            if (!IsShown) return;
             BringToFront();
             FocusTile(selected);
         }

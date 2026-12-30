@@ -188,7 +188,7 @@
   <data name="TextField" xml:space="preserve"><value>글자</value></data>
   <data name="FontField" xml:space="preserve"><value>글꼴</value></data>
   <data name="FontSize" xml:space="preserve"><value>글자 크기</value></data>
-  <data name="DefaultFont" xml:space="preserve"><value>기본 글꼴 (Pretendard)</value></data>
+  <data name="DefaultFont" xml:space="preserve"><value>기본 글꼴 (Segoe UI, 맑은 고딕)</value></data>
   <data name="MissingFont" xml:space="preserve"><value>{0} (설치되지 않음)</value></data>
   <data name="Bold" xml:space="preserve"><value>굵게</value></data>
   <data name="Italic" xml:space="preserve"><value>기울임꼴</value></data>
@@ -316,5 +316,5 @@
   <data name="UpdateBadChecksum" xml:space="preserve"><value>내려받은 파일이 검사값과 일치하지 않습니다.</value></data>
   <data name="Donate" xml:space="preserve"><value>기부</value></data>
   <data name="Licenses" xml:space="preserve"><value>라이선스</value></data>
-  <data name="LicenseNote" xml:space="preserve"><value>포함된 글꼴과 라이브러리의 라이선스는 Licenses 폴더에 있습니다.</value></data>
+  <data name="LicenseNote" xml:space="preserve"><value>포함된 라이브러리의 라이선스는 Licenses 폴더에 있습니다.</value></data>
 </root>

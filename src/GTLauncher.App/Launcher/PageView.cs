@@ -245,7 +245,7 @@ namespace GTLauncher.UI.Launcher
             _animation = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(_picture.Delays[_frame]) };
             _animation.Tick += (s, e) =>
             {
-                if (_picture == null || !_picture.IsAnimated) return;
+                if (_picture == null || !_picture.IsAnimated || Window.GetWindow(this)?.WindowState == WindowState.Minimized) return;
                 _frame = (_frame + 1) % _picture.Frames.Count;
                 ((DispatcherTimer) s).Interval = TimeSpan.FromMilliseconds(_picture.Delays[_frame]);
                 InvalidateVisual();

@@ -14,7 +14,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Fonts\*.ttf" />
     <Resource Include="icon.ico" />
     <Compile Include="..\GTLauncher.Core\Polyfill.cs" Link="Polyfill.cs" />
     <EmbeddedResource Update="Strings\Strings.resx" LogicalName="GTLauncher.UI.Strings.resources" />
