@@ -59,7 +59,7 @@ namespace GTLauncher.UI.Editor
         {
             if (_session == null) return;
             var canvas = _session.Document.Canvas;
-            var body = _page.GetTileRect(new UnitRect(0, 0, canvas.BodyWidth, canvas.BodyHeight));
+            var body = _page.Body;
             dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
 
             var color = Theme.Brush("Text").Color;
@@ -80,12 +80,15 @@ namespace GTLauncher.UI.Editor
             var outline = CreatePen(Color.FromArgb(150, color.R, color.G, color.B), 1);
             var focus = Theme.Brush("Focus");
             var selected = new Pen(focus, 2);
+            // 페이지 밖으로 나간 부분은 누를 수 없으므로 테두리도 그리지 않는다. 바깥 1픽셀은 선택 표시의 두께다.
+            dc.PushClip(new RectangleGeometry(Rect.Inflate(body, 1, 1)));
             foreach (var tile in _session.Page.Tiles)
             {
                 var r = _page.GetTileRect(tile.Bounds);
                 bool isSelected = _session.Selection.Contains(tile.Id);
                 if (r.Width > 2 && r.Height > 2) dc.DrawRectangle(null, isSelected ? selected : outline, new Rect(r.X + 0.5, r.Y + 0.5, r.Width - 1, r.Height - 1));
             }
+            dc.Pop();
             if (_session.Selection.Count == 1 && _session.Primary != null)
             {
                 foreach (var (hx, hy, at) in Handles(_page.GetTileRect(_session.Primary.Bounds)))
@@ -121,7 +124,7 @@ namespace GTLauncher.UI.Editor
 
         private Tile TileAt(Point p)
         {
-            var visible = new Rect(RenderSize);
+            var visible = _page.Body;
             return _session.Page.Tiles.LastOrDefault(t => Rect.Intersect(_page.GetTileRect(t.Bounds), visible).Contains(p));
         }
 
@@ -236,7 +239,7 @@ namespace GTLauncher.UI.Editor
                 var area = new Rect(_from, _to);
                 if (area.Width > DragThreshold || area.Height > DragThreshold)
                 {
-                    var hit = _session.Page.Tiles.Where(t => _page.GetTileRect(t.Bounds).IntersectsWith(area)).Select(t => t.Id);
+                    var hit = _session.Page.Tiles.Where(t => Rect.Intersect(_page.GetTileRect(t.Bounds), _page.Body).IntersectsWith(area)).Select(t => t.Id);
                     bool add = (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) != 0;
                     _session.Select(add ? _session.Selection.Union(hit) : hit);
                 }

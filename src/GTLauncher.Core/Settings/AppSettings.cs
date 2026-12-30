@@ -10,8 +10,8 @@ namespace GTLauncher.Core.Settings
 {
     public enum AppTheme { Dark, Light }
 
-    // 이름이 설정 파일에 저장되므로 바꾸지 않는다. ToggleLauncher는 3.0.1부터 불러내기만 한다.
-    public enum AppCommand { ToggleLauncher, CaptureFullScreen, CaptureActiveWindow, CaptureRegion, RecordGif, RecordVideo, RecordStart, RecordStop }
+    // 이름이 설정 파일에 저장되므로 바꾸지 않는다.
+    public enum AppCommand { CaptureFullScreen, CaptureActiveWindow, CaptureRegion, RecordGif, RecordVideo, RecordStart, RecordStop }
 
     // 이름은 2.x의 FullScreenMode와 같게 유지한다.
     public enum FullScreenMode { MainMonitor, ActiveMonitor, AllMonitor }
@@ -25,12 +25,7 @@ namespace GTLauncher.Core.Settings
         public CaptureSettings Capture { get; init; } = new CaptureSettings();
 
         /// <summary>없는 항목은 단축키를 쓰지 않는다는 뜻이다.</summary>
-        public IReadOnlyDictionary<AppCommand, HotkeyGesture> Hotkeys { get; init; } = new Dictionary<AppCommand, HotkeyGesture>
-        {
-            [AppCommand.ToggleLauncher] = DefaultToggle
-        };
-
-        public static readonly HotkeyGesture DefaultToggle = new HotkeyGesture(HotkeyModifiers.Ctrl | HotkeyModifiers.Alt, 'G');
+        public IReadOnlyDictionary<AppCommand, HotkeyGesture> Hotkeys { get; init; } = new Dictionary<AppCommand, HotkeyGesture>();
     }
 
     public sealed record GeneralSettings

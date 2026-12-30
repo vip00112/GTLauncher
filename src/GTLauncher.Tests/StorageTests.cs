@@ -180,6 +180,8 @@ namespace GTLauncher.Tests
             root["launcher"]["dock"] = "Nowhere";
             root["capture"]["gifFps"] = 100000000000;
             root["hotkeys"]["CaptureRegion"] = "Ctrl+없는키";
+            // 3.0.0에만 있던 단축키
+            root["hotkeys"]["ToggleLauncher"] = "Ctrl+Alt+G";
             var read = SettingsJson.Read(root.ToString()).Value;
             Assert.Equal((DockPosition.BottomCenter, 60, 0, 3), (read.Launcher.Dock, read.Capture.GifFps, read.Hotkeys.Count, read.Launcher.CellAdjust));
         }

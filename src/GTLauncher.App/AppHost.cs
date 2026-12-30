@@ -287,11 +287,7 @@ namespace GTLauncher.UI
 
         public static string CommandName(AppCommand command) => Text.Get("Command" + command);
 
-        private void OnHotkey(AppCommand command)
-        {
-            if (command == AppCommand.ToggleLauncher) SummonLauncher();
-            else Capture.Execute(command, false);
-        }
+        private void OnHotkey(AppCommand command) => Capture.Execute(command, false);
 
         public IReadOnlyList<MenuEntry> BuildMenu()
         {
@@ -300,7 +296,7 @@ namespace GTLauncher.UI
 
             return new[]
             {
-                new MenuEntry(Text.Get(Launcher.IsShown ? "HideLauncher" : "ShowLauncher"), Launcher.IsShown && !Launcher.CanConceal ? (Action) null : ToggleVisible, Launcher.IsShown ? "Alt+F4" : Gesture(AppCommand.ToggleLauncher)),
+                new MenuEntry(Text.Get(Launcher.IsShown ? "HideLauncher" : "ShowLauncher"), Launcher.IsShown && !Launcher.CanConceal ? (Action) null : ToggleVisible, Launcher.IsShown ? "Alt+F4" : null),
                 // 연결한 타일이 없는 페이지에도 갈 수 있게 한다.
                 new MenuEntry(Text.Get("Pages"), Children: Document.Pages.Select(p => new MenuEntry(p.Name, Launcher.IsEditing || p.Id == Launcher.CurrentPageId ? null : (Action) (() => { ShowLauncher(); Launcher.GoTo(p.Id); }))).ToList()),
                 new MenuEntry(Text.Get("EditLayout"), () => { ShowLauncher(); Launcher.BeginEdit(null); }, "Ctrl+E"),
@@ -354,13 +350,6 @@ namespace GTLauncher.UI
         {
             if (Launcher.IsShown) Launcher.Conceal();
             else ShowLauncher();
-        }
-
-        /// <summary>단축키 동작: 앞으로 가져와 바로 검색할 수 있게 한다. 숨기는 것은 Alt+F4로 한다.</summary>
-        private void SummonLauncher()
-        {
-            ShowLauncher();
-            Launcher.BeginSearch();
         }
 
         public async void Launch(Tile tile, bool forceAdmin = false)

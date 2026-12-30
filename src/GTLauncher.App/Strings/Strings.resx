@@ -20,6 +20,7 @@
   <data name="Back" xml:space="preserve"><value>Back</value></data>
   <data name="Search" xml:space="preserve"><value>Search (Ctrl+F)</value></data>
   <data name="Menu" xml:space="preserve"><value>Menu</value></data>
+  <data name="CloseSearch" xml:space="preserve"><value>Close search (Esc)</value></data>
   <data name="NoResults" xml:space="preserve"><value>No matching tiles</value></data>
   <data name="EmptyPage" xml:space="preserve"><value>Drag a program, file, folder or link here to add it.
 Right-click for the menu.</value></data>
@@ -47,7 +48,6 @@ or drag a program or file here.</value></data>
   <data name="EditTile" xml:space="preserve"><value>Edit tile</value></data>
   <data name="DeleteTile" xml:space="preserve"><value>Delete tile</value></data>
   <data name="DeleteTileConfirm" xml:space="preserve"><value>Delete the tile "{0}"? The program or file itself is not deleted.</value></data>
-  <data name="CommandToggleLauncher" xml:space="preserve"><value>Bring up the launcher</value></data>
   <data name="CommandCaptureFullScreen" xml:space="preserve"><value>Capture full screen</value></data>
   <data name="CommandCaptureActiveWindow" xml:space="preserve"><value>Capture active window</value></data>
   <data name="CommandCaptureRegion" xml:space="preserve"><value>Capture region</value></data>

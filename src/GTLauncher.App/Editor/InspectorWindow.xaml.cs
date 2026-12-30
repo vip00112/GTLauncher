@@ -110,7 +110,7 @@ namespace GTLauncher.UI.Editor
             var monitor = Monitors.At(anchor.X + anchor.Width / 2, anchor.Y + anchor.Height / 2);
             var area = monitor.WorkArea;
             // 배율이 높은 작은 화면에서도 저장 단추가 가려지지 않게 한다. 넘치는 내용은 스크롤된다.
-            MaxHeight = Math.Min(720, area.Height * 96.0 / monitor.Dpi);
+            MaxHeight = Math.Min(840, area.Height * 96.0 / monitor.Dpi);
             int height = Math.Min(size.Height, area.Height);
 
             int x = size.X, y = size.Y;

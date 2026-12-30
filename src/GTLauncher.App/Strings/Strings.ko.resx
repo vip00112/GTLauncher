@@ -20,6 +20,7 @@
   <data name="Back" xml:space="preserve"><value>뒤로</value></data>
   <data name="Search" xml:space="preserve"><value>검색 (Ctrl+F)</value></data>
   <data name="Menu" xml:space="preserve"><value>메뉴</value></data>
+  <data name="CloseSearch" xml:space="preserve"><value>검색 닫기 (Esc)</value></data>
   <data name="NoResults" xml:space="preserve"><value>일치하는 타일이 없습니다</value></data>
   <data name="EmptyPage" xml:space="preserve"><value>프로그램, 파일, 폴더, 링크를 여기로 끌어다 놓으면 등록됩니다.
 오른쪽 클릭하면 메뉴가 열립니다.</value></data>
@@ -47,7 +48,6 @@
   <data name="EditTile" xml:space="preserve"><value>타일 편집</value></data>
   <data name="DeleteTile" xml:space="preserve"><value>타일 삭제</value></data>
   <data name="DeleteTileConfirm" xml:space="preserve"><value>'{0}' 타일을 삭제할까요? 프로그램이나 파일 자체는 지워지지 않습니다.</value></data>
-  <data name="CommandToggleLauncher" xml:space="preserve"><value>런처 불러내기</value></data>
   <data name="CommandCaptureFullScreen" xml:space="preserve"><value>전체 화면 캡처</value></data>
   <data name="CommandCaptureActiveWindow" xml:space="preserve"><value>활성 창 캡처</value></data>
   <data name="CommandCaptureRegion" xml:space="preserve"><value>영역 캡처</value></data>
@@ -227,7 +227,7 @@
   <data name="MonitorPrimary" xml:space="preserve"><value>주 모니터</value></data>
   <data name="MonitorItem" xml:space="preserve"><value>모니터 {0} ({1} × {2}, {3}%)</value></data>
   <data name="MonitorMissing" xml:space="preserve"><value>모니터 {0} (연결되지 않음)</value></data>
-  <data name="MonitorHint" xml:space="preserve"><value>고른 모니터가 연결되어 있지 않으면 주 모니터에 표시하고, 다시 연결하면 돌아갑니다.</value></data>
+  <data name="MonitorHint" xml:space="preserve"><value>선택한 모니터가 연결되어 있지 않으면 주 모니터에 표시합니다.</value></data>
   <data name="AdjustLabel" xml:space="preserve"><value>크기 조정</value></data>
   <data name="AdjustHint" xml:space="preserve"><value>0이면 Windows 배율을 따릅니다. 1마다 칸 하나가 1픽셀씩 커지거나 작아집니다.</value></data>
   <data name="AlwaysOnTop" xml:space="preserve"><value>다른 창보다 항상 위에 표시</value></data>

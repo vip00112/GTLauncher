@@ -35,6 +35,7 @@
     </Border>
     <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Over" Property="Background" Value="{DynamicResource Hover}" /></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Body" Property="Opacity" Value="0.7" /></Trigger>
       <Trigger Property="ToggleButton.IsChecked" Value="True">
         <Setter TargetName="Body" Property="Background" Value="{DynamicResource Accent}" />
         <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
@@ -48,8 +49,8 @@
     <Setter Property="Background" Value="{DynamicResource Raised}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="12,5" />
-    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="12,3" />
+    <Setter Property="MinHeight" Value="30" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     <Setter Property="Template" Value="{StaticResource ButtonBody}" />
@@ -103,8 +104,8 @@
     <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="3" />
-    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="3,2" />
+    <Setter Property="MinHeight" Value="30" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <Setter.Value>
@@ -174,7 +175,17 @@
   <Style TargetType="ListBox">
     <Setter Property="Background" Value="{DynamicResource Panel}" />
     <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+    <Setter Property="BorderThickness" Value="1" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBox">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5">
+            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}"><ItemsPresenter /></ScrollViewer>
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style TargetType="ComboBoxItem">
@@ -182,7 +193,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ComboBoxItem">
-          <Border x:Name="Body" Background="Transparent" Padding="8,5"><ContentPresenter /></Border>
+          <Border x:Name="Body" Background="Transparent" CornerRadius="3" Padding="8,5"><ContentPresenter /></Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsHighlighted" Value="True">
               <Setter TargetName="Body" Property="Background" Value="{DynamicResource Accent}" />
@@ -195,7 +206,7 @@
   </Style>
   <Style TargetType="ComboBox">
     <Setter Property="Foreground" Value="{DynamicResource Text}" />
-    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="MinHeight" Value="30" />
     <Setter Property="MaxDropDownHeight" Value="320" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
     <Setter Property="ItemsPanel">
@@ -219,7 +230,7 @@
             </ToggleButton>
             <ContentPresenter IsHitTestVisible="False" Margin="8,4,24,4" VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Placement="Bottom" Focusable="False">
-              <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1">
+              <Border MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="5" Padding="3" Margin="0,2,0,0">
                 <ScrollViewer><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" /></ScrollViewer>
               </Border>
             </Popup>
@@ -238,7 +249,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TabItem">
-          <Border x:Name="Body" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="12,8"><ContentPresenter ContentSource="Header" /></Border>
+          <Border x:Name="Body" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" CornerRadius="4,4,0,0" Padding="12,8"><ContentPresenter ContentSource="Header" /></Border>
           <ControlTemplate.Triggers>
             <!-- 탭의 내용 위에 있을 때도 TabItem.IsMouseOver는 참이므로 제목만 본다. -->
             <Trigger SourceName="Body" Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource Hover}" /></Trigger>
@@ -255,18 +266,58 @@
     <Setter Property="Padding" Value="0" />
   </Style>
 
+  <Style TargetType="Expander">
+    <Setter Property="Foreground" Value="{DynamicResource Text}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Expander">
+          <StackPanel>
+            <ToggleButton Content="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Left" FocusVisualStyle="{StaticResource FocusRing}" IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+              <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                  <Border x:Name="Body" Background="Transparent" CornerRadius="4" Padding="4,3,8,3" Margin="-4,0,0,0">
+                    <StackPanel Orientation="Horizontal">
+                      <Path x:Name="Arrow" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center" Data="M2,0 L6,4 L2,8" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" RenderTransformOrigin="0.5,0.5" />
+                      <ContentPresenter VerticalAlignment="Center" />
+                    </StackPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource Hover}" /></Trigger>
+                    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90" /></Setter.Value></Setter></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter x:Name="Details" Visibility="Collapsed" />
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Details" Property="Visibility" Value="Visible" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="ToolTip">
     <Setter Property="Background" Value="{DynamicResource Raised}" />
     <Setter Property="Foreground" Value="{DynamicResource Text}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource Edge}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ToolTip">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="8,4"><ContentPresenter /></Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
   </Style>
 
   <Style TargetType="ContextMenu">
+    <Setter Property="HasDropShadow" Value="False" />
     <Setter Property="Foreground" Value="{DynamicResource Text}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
-          <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="2">
+          <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="4">
             <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" /></ScrollViewer>
           </Border>
         </ControlTemplate>
@@ -278,14 +329,14 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="MenuItem">
-          <Border x:Name="Body" Background="Transparent" Padding="12,6" MinWidth="180">
+          <Border x:Name="Body" Background="Transparent" CornerRadius="4" Padding="10,6" MinWidth="180">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="14" /></Grid.ColumnDefinitions>
               <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
               <TextBlock Grid.Column="1" Margin="24,0,0,0" Text="{TemplateBinding InputGestureText}" Foreground="{TemplateBinding Foreground}" Opacity="0.75" />
               <Path x:Name="Arrow" Grid.Column="2" Data="M0,0 L4,4 L0,8" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" />
               <Popup x:Name="PART_Popup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" AllowsTransparency="True" Focusable="False">
-                <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" Padding="2">
+                <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6" Padding="4">
                   <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
                 </Border>
               </Popup>
@@ -309,6 +360,13 @@
     </Setter>
   </Style>
 
+  <!-- 막대의 빈 곳을 누르면 한 쪽씩 넘어간다. -->
+  <Style x:Key="ScrollSpace" TargetType="RepeatButton">
+    <Setter Property="Template">
+      <Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate></Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="ScrollBar">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Width" Value="12" />
@@ -316,6 +374,12 @@
       <Setter.Value>
         <ControlTemplate TargetType="ScrollBar">
           <Track x:Name="PART_Track" IsDirectionReversed="True">
+            <Track.DecreaseRepeatButton>
+              <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Focusable="False" Style="{StaticResource ScrollSpace}" />
+            </Track.DecreaseRepeatButton>
+            <Track.IncreaseRepeatButton>
+              <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Focusable="False" Style="{StaticResource ScrollSpace}" />
+            </Track.IncreaseRepeatButton>
             <Track.Thumb>
               <Thumb>
                 <Thumb.Template>
@@ -335,6 +399,12 @@
           <Setter.Value>
             <ControlTemplate TargetType="ScrollBar">
               <Track x:Name="PART_Track">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Command="{x:Static ScrollBar.PageLeftCommand}" Focusable="False" Style="{StaticResource ScrollSpace}" />
+                </Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton>
+                  <RepeatButton Command="{x:Static ScrollBar.PageRightCommand}" Focusable="False" Style="{StaticResource ScrollSpace}" />
+                </Track.IncreaseRepeatButton>
                 <Track.Thumb>
                   <Thumb>
                     <Thumb.Template>

@@ -21,9 +21,6 @@ namespace GTLauncher.UI.Launcher
         public PageView(PictureCache pictures)
         {
             _pictures = pictures;
-            ClipToBounds = true;
-            KeyboardNavigation.SetDirectionalNavigation(this, KeyboardNavigationMode.Contained);
-            KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Continue);
         }
 
         public Placement Placement { get; private set; }
@@ -73,11 +70,12 @@ namespace GTLauncher.UI.Launcher
             InvalidateArrange();
         }
 
-        public Rect GetTileRect(UnitRect bounds)
-        {
-            var r = Placement.TileRect(bounds);
-            return new Rect(r.X * DipPerPixel, r.Y * DipPerPixel, r.Width * DipPerPixel, r.Height * DipPerPixel);
-        }
+        /// <summary>타일을 놓는 영역(DIP)</summary>
+        public Rect Body => ToDip(Placement.Body);
+
+        public Rect GetTileRect(UnitRect bounds) => ToDip(Placement.TileRect(bounds));
+
+        private Rect ToDip(PixelRect r) => new Rect(r.X * DipPerPixel, r.Y * DipPerPixel, r.Width * DipPerPixel, r.Height * DipPerPixel);
 
         protected override Size MeasureOverride(Size available)
         {
@@ -88,13 +86,18 @@ namespace GTLauncher.UI.Launcher
         protected override Size ArrangeOverride(Size final)
         {
             foreach (var view in Tiles) view.Arrange(GetTileRect(view.Tile.Bounds));
+            // 페이지 밖으로 나간 부분이 창의 여백에 걸쳐 보이지 않게 한다.
+            Clip = new RectangleGeometry(Body);
             return final;
         }
     }
 
-    /// <summary>타일 하나. 마우스, 키보드, 화면 낭독기로 실행할 수 있다.</summary>
+    /// <summary>
+    /// 타일 하나. 마우스와 화면 낭독기로 실행한다. 키를 잘못 눌러 프로그램이 실행되지 않도록 초점은 받지 않는다.
+    /// </summary>
     public sealed class TileView : FrameworkElement
     {
+        private const double CornerRadius = 5;
         private static readonly Brush EditBack = CreateFrozen(Color.FromArgb(40, 80, 130, 255));
         private TilePicture _picture;
         private DispatcherTimer _animation;
@@ -105,7 +108,6 @@ namespace GTLauncher.UI.Launcher
         public TileView()
         {
             RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
-            FocusVisualStyle = null;
             IsVisibleChanged += (s, e) => UpdateAnimation();
             Loaded += (s, e) => { Theme.Changed += InvalidateVisual; UpdateAnimation(); };
             Unloaded += (s, e) => { Theme.Changed -= InvalidateVisual; UpdateAnimation(); };
@@ -136,8 +138,6 @@ namespace GTLauncher.UI.Launcher
             _picture = picture;
             _isEditing = isEditing;
             _frame = 0;
-            // 장식용 타일은 키보드로 멈출 필요가 없다.
-            Focusable = !isEditing && !(tile.Action is NoAction);
             IsHitTestVisible = !isEditing;
             ToolTip = string.IsNullOrWhiteSpace(tile.Label) && !isEditing && tile.DisplayName != "" ? tile.DisplayName : null;
             AutomationProperties.SetName(this, tile.DisplayName);
@@ -154,12 +154,9 @@ namespace GTLauncher.UI.Launcher
             TileRenderer.Draw(dc, Tile, frame, RenderSize, Scale, Theme.Brush("Text"));
 
             if (_isEditing || Tile.Action is NoAction) return;
-            if (IsMouseOver) dc.DrawRectangle(Theme.Brush("Hover"), null, area);
-            if (_isPressed) dc.DrawRectangle(Theme.Brush("Hover"), null, area);
-            if (IsKeyboardFocused && InputManager.Current.MostRecentInputDevice is KeyboardDevice && area.Width > 4 && area.Height > 4)
-            {
-                dc.DrawRectangle(null, new Pen(Theme.Brush("Focus"), 2), new Rect(1, 1, area.Width - 2, area.Height - 2));
-            }
+            double radius = CornerRadius * Scale;
+            if (IsMouseOver) dc.DrawRoundedRectangle(Theme.Brush("Hover"), null, area, radius, radius);
+            if (_isPressed) dc.DrawRoundedRectangle(Theme.Brush("Hover"), null, area, radius, radius);
         }
 
         public void Invoke() => Invoked?.Invoke(this);
@@ -181,7 +178,6 @@ namespace GTLauncher.UI.Launcher
         {
             base.OnMouseLeftButtonDown(e);
             _isPressed = true;
-            Focus();
             InvalidateVisual();
             e.Handled = true;
         }
@@ -201,33 +197,6 @@ namespace GTLauncher.UI.Launcher
             base.OnMouseRightButtonUp(e);
             e.Handled = true;
             MenuRequested?.Invoke(this);
-        }
-
-        protected override void OnKeyDown(KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
-            if (e.Key == Key.Enter || e.Key == Key.Space)
-            {
-                e.Handled = true;
-                if (!e.IsRepeat) Invoke();
-            }
-            else if (e.Key == Key.Apps || (e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift))
-            {
-                e.Handled = true;
-                MenuRequested?.Invoke(this);
-            }
-        }
-
-        protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
-        {
-            base.OnGotKeyboardFocus(e);
-            InvalidateVisual();
-        }
-
-        protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
-        {
-            base.OnLostKeyboardFocus(e);
-            InvalidateVisual();
         }
 
         // 보이지 않는 동안에는 GIF를 멈춰 CPU를 쓰지 않는다.
